@@ -44,8 +44,24 @@ Time: median from reading the image to the closed GLB file on one H200, at the e
 script (1,000,000 faces, 4096 × 4096 texture). Quality: the protocol of the Pixal3D paper on 2,653 held-out Toys4K
 test objects (Table 4 of the report). The speed-up is not free: Sprint3D scores slightly lower under the
 point-cloud encoders ULIP-2 and Uni3D and has less fine texture detail than the 12-step texture flow its 2-step
-student replaces. The [report](https://arxiv.org/abs/2611.16701) has the comparison with other generators, the
-time saved by each change and the transfer of the rebuilt post-processing to TRELLIS.2.
+student replaces. The [report](https://arxiv.org/abs/2611.16701) has the comparison with other generators and the
+time saved by each change.
+
+## TRELLIS.2
+
+The rebuilt mesh post-processing alone also speeds up [TRELLIS.2](https://github.com/microsoft/TRELLIS.2), which
+uses the same GLB export code, by 6.7× without a detectable change in the evaluated metrics.
+
+| Configuration | End-to-end time ↓ | Post-processing ↓ | Speed-up |
+|---|---:|---:|---:|
+| TRELLIS.2 (official) | 112.7 s | 91.4 s | – |
+| + rebuilt mesh path | **16.9 s** | **2.2 s** | **6.7×** [5.4, 8.6] |
+
+TRELLIS.2-4B at its released settings on 40 validation objects (two views each): medians, 95 % CI in brackets
+(Table 3 of the report; 5.7× in its conservative estimate). Only the mesh post-processing is carried over, not the
+flow engineering or the distilled students, and running the mesh work concurrently with the texture flow does not
+save time in TRELLIS.2. The port wraps an unmodified TRELLIS.2 checkout: see
+[TRELLIS.2 port](docs/REPRODUCE_PAPER.md#trellis2-port) for the commands.
 
 ## Installation
 
