@@ -94,3 +94,77 @@ def test_colour_summary_aggregation(tmp_path):
     assert st.mean_ci([1.0, 2.0, 3.0]) == st.mean_ci([1.0, 2.0, 3.0])
     with pytest.raises(SystemExit):
         cm.main(["--list", str(path), "--reference", "x", "--out", str(tmp_path / "o.json")])
+
+
+def test_latent_agreement(tmp_path):
+    import latent_agreement as la
+
+    rng = np.random.default_rng(0)
+    coords = rng.integers(0, 64, size=(50, 4)).astype(np.int32)
+    shape, tex = rng.normal(size=(50, 32)).astype(np.float32), rng.normal(size=(50, 32)).astype(np.float32)
+
+    def write(directory, ident, shape_feats, tex_feats, shape_coords=coords, resolution=1024):
+        (directory / ident).mkdir(parents=True)
+        np.savez(directory / ident / "latents.npz", shape_feats=shape_feats, shape_coords=shape_coords,
+                 tex_feats=tex_feats, tex_coords=coords, resolution=np.int32(resolution))
+
+    ref, same, near, moved = (tmp_path / n for n in ("ref", "same", "near", "moved"))
+    for ident in ("a", "b"):
+        write(ref, ident, shape, tex)
+        write(same, ident, shape, tex)
+        write(near, ident, shape * np.float32(1.001), tex)
+    write(moved, "a", shape, tex, shape_coords=coords[::-1].copy())
+    write(moved, "b", shape, tex, resolution=896)
+    out = tmp_path / "latents.json"
+    argv = ["--reference", f"ref={ref}", "--run", f"same={same}", "--run", f"near={near}", "--run", f"moved={moved}",
+            "--out", str(out)]
+    assert la.main(argv) == 0
+    rep = json.loads(out.read_text())["runs"]
+    s = rep["same"]["summary"]
+    assert s["n_inputs"] == 2 and s["shape"]["bitwise"] == 2 and s["tex"]["bitwise"] == 2
+    assert s["shape"]["rel_l2"]["max"] == 0.0 and s["shape"]["cosine"]["min"] == pytest.approx(1.0)
+    n = rep["near"]["summary"]
+    assert n["shape"]["same_support"] == 2 and n["shape"]["bitwise"] == 0 and n["tex"]["bitwise"] == 2
+    assert n["shape"]["rel_l2"]["median"] == pytest.approx(1e-3, rel=1e-2)
+    m = rep["moved"]["summary"]
+    assert m["shape"]["same_support"] == 0 and m["shape"]["compared"] == 0 and m["tex"]["same_support"] == 2
+    assert rep["moved"]["per_input"]["b"]["resolution"] == [896, 1024]
+    with pytest.raises(SystemExit):
+        la.main(["--reference", f"ref={ref}", "--out", str(out)])
+    with pytest.raises(SystemExit):
+        la.main(["--reference", f"ref={tmp_path / 'empty'}", "--run", f"same={same}", "--out", str(out)])
+
+
+def test_view_agreement(tmp_path):
+    import view_agreement as va
+    from synthetic import build_dataset
+
+    data = build_dataset(tmp_path / "ds")
+    ident = "ex_0"
+    for name, rgb, scale in (("ref", (200, 60, 60), 1.0), ("same", (200, 60, 60), 1.0),
+                             ("green", (120, 150, 90), 1.0), ("small", (200, 60, 60), 0.8)):
+        write_product(tmp_path / name, ident, np.asarray(data["V"]) * scale, data["F"], rgb)
+    out = tmp_path / "views.json"
+    argv = ["--reference", f"ref={tmp_path / 'ref'}", "--run", f"same={tmp_path / 'same'}",
+            "--run", f"green={tmp_path / 'green'}", "--run", f"small={tmp_path / 'small'}", "--pair", "green=same",
+            "--out", str(out), "--cpu"]
+    assert va.main(argv) == 0
+    rep = json.loads(out.read_text())
+    e = rep["per_input"][ident]
+    assert not e["errors"] and set(e["pairs"]) == {"same__vs__ref", "green__vs__ref", "small__vs__ref", "green__vs__same"}
+    same = e["pairs"]["same__vs__ref"]
+    assert set(same["per_view"]) == {v[0] for v in va.VIEWS} and len(va.VIEWS) == 6
+    assert same["mean"]["tex_psnr"] == pytest.approx(120.0) and same["mean"]["mask_iou"] == 1.0
+    assert same["mean"]["normal_mean_deg"] == pytest.approx(0.0, abs=1e-3)
+    green = e["pairs"]["green__vs__ref"]["mean"]
+    assert green["mask_iou"] == 1.0 and green["tex_psnr"] < 20.0 and green["normal_mean_deg"] == pytest.approx(0.0, abs=1e-3)
+    assert e["pairs"]["small__vs__ref"]["mean"]["mask_iou"] < 0.95        # same placement for both products of a pair
+    s = rep["summary"]["green__vs__ref"]["tex_psnr"]
+    assert s["n"] == 1 and s["mean"] == pytest.approx(green["tex_psnr"]) and s["worst"] == s["mean"]
+    assert rep["summary"]["same__vs__ref"]["mask_iou"]["ci95"] == [1.0, 1.0]
+    centre, extent = va.bbox_placement(np.array([[0.0, 0.0, 0.0], [2.0, 1.0, 4.0]]))
+    assert centre.tolist() == [1.0, 0.5, 2.0] and extent == 4.0
+    with pytest.raises(SystemExit):
+        va.main(["--reference", f"ref={tmp_path / 'ref'}", "--run", f"ref={tmp_path / 'same'}", "--out", str(out)])
+    with pytest.raises(SystemExit):
+        va.main(["--reference", f"ref={tmp_path / 'ref'}", "--pair", "ref=nope", "--out", str(out)])

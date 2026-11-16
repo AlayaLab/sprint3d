@@ -14,7 +14,8 @@ r"""Timing run of TRELLIS.2 and of TRELLIS.2 with the rebuilt mesh path (protoco
 One image: ``--image input.png --out-dir out/`` (the id is the image stem).
 
 Arms (mesh_path.py): ``stock`` (TRELLIS.2's run() and o-voxel's to_glb), ``mesh_path``, ``mesh_path_adaptive_remesh``,
-``mesh_path_serial``. TRELLIS.2 is loaded once per process and shared by the arms. With several arms, every input
+``mesh_path_serial`` and ``mesh_path_fa3`` (the mesh path plus FlashAttention-3 for the 1024 shape flow and the
+texture flow; not in the report). TRELLIS.2 is loaded once per process and shared by the arms. With several arms, every input
 runs with every arm, in an order rotated by the input's list position so that each arm runs first equally often
 (``--no-rotate`` keeps the given order); each arm writes its own directory ``<out-dir>/<arm>/``.
 
@@ -22,7 +23,8 @@ Per arm: run.json, timing.jsonl (the format of scripts/time_e2e.py, also read by
 <id>/model.glb and <id>/camera.json (see experiments/baselines/baseline_io.py); sampler.jsonl in <out-dir>.
 Every timing line holds ``e2e_s`` (wall clock, docs/TIMING.md), ``stage_sum_s`` (sum of the synchronised stages,
 the definition of the report's table), ``flows_s`` and ``post_processing_s``, the stage times, the face counts and
-the sha256 of the shape and texture latents (equal across arms for the same input and seed).
+the sha256 of the shape and texture latents (equal across arms for the same input and seed, except
+``mesh_path_fa3``, which changes the latent values; see mesh_path.py).
 """
 from __future__ import annotations
 
@@ -35,7 +37,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "baselines"))
 
 import baseline_io  # noqa: E402
-from mesh_path import ALL_ARMS, MESH_LEVERS, arm_levers  # noqa: E402
+from mesh_path import ALL_ARMS, FLOW_LEVERS, MESH_LEVERS, arm_levers  # noqa: E402
 from trellis2_pipeline import WEIGHTS, default_source  # noqa: E402
 
 
@@ -46,7 +48,11 @@ def parser() -> argparse.ArgumentParser:
     ap.add_argument("--arms", default="stock,mesh_path",
                     help=f"comma-separated arms, from {','.join(ALL_ARMS)} (default: stock,mesh_path)")
     ap.add_argument("--disable", action="append", default=[], metavar="LEVER",
-                    help=f"switch a lever of the mesh-path arms off (repeatable): {', '.join(MESH_LEVERS)}")
+                    help=f"switch a lever of the mesh-path arms off (repeatable): "
+                         f"{', '.join(MESH_LEVERS + FLOW_LEVERS)}")
+    ap.add_argument("--fa2", action="store_true",
+                    help="mesh_path_fa3: use FlashAttention-2 for its two flows (non-Hopper GPUs; the arm then "
+                         "equals mesh_path)")
     ap.add_argument("--trellis2-src", default=None,
                     help="TRELLIS.2 checkout at commit 75fbf018 (default: $FASTPIXAL3D_TRELLIS2_SRC or "
                          "third_party/TRELLIS.2)")
@@ -56,6 +62,13 @@ def parser() -> argparse.ArgumentParser:
                     help="run the arms in the given order for every input")
     ap.add_argument("--no-latent-hashes", dest="latent_hashes", action="store_false",
                     help="do not record the sha256 of the latents (computed after the clock stops)")
+    ap.add_argument("--keep-models-on-gpu", action="store_true",
+                    help="switch TRELLIS.2's low-VRAM mode off for every arm of this process (its own low_vram=False): "
+                         "the models stay on the GPU instead of moving there and back in every request; the latents "
+                         "do not change")
+    ap.add_argument("--save-latents", action="store_true",
+                    help="also write the raw latents of every request to <id>/latents.npz, after the clock stops "
+                         "(latent_agreement.py compares two arms)")
     return ap
 
 
@@ -84,7 +97,9 @@ def build(args):
 
     source = args.trellis2_src or default_source()
     return [build_arm(arm, args.disable, source=source, weights=args.trellis2_weights,
-                      record_latents=args.latent_hashes) for arm in parse_arms(args.arms, args.disable)]
+                      record_latents=args.latent_hashes, attention_fallback="fa2" if args.fa2 else None,
+                      save_latents=args.save_latents, keep_models_on_gpu=args.keep_models_on_gpu)
+            for arm in parse_arms(args.arms, args.disable)]
 
 
 def main(argv=None) -> int:

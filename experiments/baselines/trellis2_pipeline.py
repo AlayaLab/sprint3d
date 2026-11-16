@@ -116,6 +116,21 @@ def latent_hashes(shape_slat, tex_slat, resolution: int) -> Dict[str, Any]:
             "resolution": int(resolution), "shape_tokens": int(shape_slat.coords.shape[0])}
 
 
+LATENTS_FILE = "latents.npz"
+
+
+def save_latents(path, shape_slat, tex_slat, resolution: int) -> None:
+    """The raw latents of one request (float32 features, int32 coordinates), written after the clock has stopped."""
+    import numpy as np
+
+    def array(tensor, dtype):
+        return tensor.detach().to("cpu").numpy().astype(dtype, copy=False)
+
+    np.savez(path, shape_feats=array(shape_slat.feats.float(), np.float32),
+             shape_coords=array(shape_slat.coords, np.int32), tex_feats=array(tex_slat.feats.float(), np.float32),
+             tex_coords=array(tex_slat.coords, np.int32), resolution=np.int32(resolution))
+
+
 def flow_times(timings: Dict[str, float]) -> Dict[str, float]:
     """``flows_s`` (image conditioning + the three flows) and ``post_processing_s`` = stage sum - preprocessing -
     flows: everything after the flows on the critical path (latent decoding, mesh processing, baking, export)."""
@@ -129,12 +144,20 @@ class Trellis2Base(Method):
 
     name = "trellis2"
 
-    def __init__(self, source: Optional[str] = None, weights: str = WEIGHTS, record_latents: bool = True):
+    def __init__(self, source: Optional[str] = None, weights: str = WEIGHTS, record_latents: bool = True,
+                 save_latents: bool = False, keep_models_on_gpu: bool = False):
         self.source = source or default_source()
+        # TRELLIS.2 runs in its low-VRAM mode by default (``low_vram=True``): every stage moves its model to the
+        # GPU and back to the CPU. With this flag the pipeline's own ``low_vram`` is set to False and all models
+        # stay on the GPU. The pipeline object is shared by the arms of a process, so the flag must be the same
+        # for all of them (time_trellis2.py passes one value).
+        self.keep_models_on_gpu = keep_models_on_gpu
         self.weights = weights
-        self.record_latents = record_latents
+        self.record_latents = record_latents or save_latents
+        self.save_latents = save_latents      # also write <id>/latents.npz (latent_agreement.py compares two runs)
         self.pipe = None
         self._latents = None
+        self._request_dir: Optional[Path] = None
 
     def keep_latents(self, shape_slat, tex_slat, resolution: int) -> None:
         if self.record_latents:
@@ -144,12 +167,23 @@ class Trellis2Base(Method):
         if self._latents is None:
             return {}
         try:
-            return {"latents": latent_hashes(*self._latents)}
+            out = {"latents": latent_hashes(*self._latents)}
+            if self.save_latents and self._request_dir is not None:
+                save_latents(Path(self._request_dir) / LATENTS_FILE, *self._latents)
+                out["latents_file"] = LATENTS_FILE
+            return out
         finally:
             self._latents = None
+            self._request_dir = None
 
     def load(self) -> Dict[str, Any]:
         self.pipe = load_pipeline(self.source, self.weights)
+        if self.keep_models_on_gpu and self.pipe.low_vram:
+            self.pipe.low_vram = False
+            self.pipe.cuda()                    # with low_vram off, Pipeline.to() moves every model
+        elif not self.keep_models_on_gpu and not self.pipe.low_vram:
+            raise RuntimeError("the shared TRELLIS.2 pipeline keeps its models on the GPU, but this arm was built "
+                               "without keep_models_on_gpu: use the same setting for all arms of a process")
         commit = checkout_commit(self.source)
         if commit and commit != COMMIT:
             print(f"[trellis2] warning: checkout at {commit}, the measured commit is {COMMIT}", flush=True)
@@ -187,6 +221,7 @@ class Trellis2Stock(Trellis2Base):
 
         pipe = self.pipe
         pipe.stages = stages
+        self._request_dir = out_dir
         try:
             image = Image.open(image_path)
             meshes, (shape_slat, tex_slat, resolution) = pipe.run(image, seed=seed,

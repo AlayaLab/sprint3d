@@ -88,9 +88,109 @@ def test_arms_and_levers():
     assert mp.arm_levers("mesh_path_adaptive_remesh") == full | {"adaptive_remesh"}
     assert mp.arm_levers("mesh_path_serial") == full - {"mesh_prep_worker_thread"}
     assert mp.arm_levers("mesh_path", ["fast_gpu_simplify"]) == full - {"fast_gpu_simplify"}
+    fa3 = {"fa3_fine_shape_flow", "fa3_texture_flow"}
+    assert mp.arm_levers("mesh_path_fa3") == full | fa3
+    assert mp.arm_levers("mesh_path_fa3", ["fa3_texture_flow"]) == full | {"fa3_fine_shape_flow"}
+    assert time_trellis2.parse_arms("mesh_path,mesh_path_fa3", ["fa3_fine_shape_flow"]) == ["mesh_path", "mesh_path_fa3"]
+    assert set(mp.FA3_MODELS) == set(mp.FLOW_LEVERS) and "mesh_path_fa3" in mp.ALL_ARMS
     from fastpixal3d.levers import LEVERS_BY_NAME
 
-    assert set(mp.MESH_LEVERS) <= set(LEVERS_BY_NAME)
+    assert set(mp.MESH_LEVERS + mp.FLOW_LEVERS) <= set(LEVERS_BY_NAME)
+
+
+def test_flow_attention_scope(monkeypatch):
+    """mesh_path_fa3 switches TRELLIS.2's attention backends only inside the forward passes of its two flows."""
+    import torch
+
+    dense = types.ModuleType("trellis2.modules.attention.config")
+    sparse = types.ModuleType("trellis2.modules.sparse.config")
+    dense.BACKEND, sparse.ATTN = "flash_attn", "flash_attn"
+    dense.set_backend = lambda name: setattr(dense, "BACKEND", name)
+    sparse.set_attn_backend = lambda name: setattr(sparse, "ATTN", name)
+    for name, module in (("trellis2", types.ModuleType("trellis2")),
+                         ("trellis2.modules", types.ModuleType("trellis2.modules")),
+                         ("trellis2.modules.attention", types.ModuleType("trellis2.modules.attention")),
+                         ("trellis2.modules.sparse", types.ModuleType("trellis2.modules.sparse")),
+                         ("trellis2.modules.attention.config", dense), ("trellis2.modules.sparse.config", sparse)):
+        monkeypatch.setitem(sys.modules, name, module)
+
+    seen = []
+
+    class Flow(torch.nn.Module):
+        def __init__(self, fail=False):
+            super().__init__()
+            self.fail = fail
+
+        def forward(self, x):
+            seen.append((dense.BACKEND, sparse.ATTN))
+            if self.fail:
+                raise ValueError("boom")
+            return x
+
+    models = {"shape_slat_flow_model_512": Flow(), "shape_slat_flow_model_1024": Flow(),
+              "tex_slat_flow_model_1024": Flow(fail=True)}
+    arm = mp.Trellis2MeshPath("mesh_path_fa3", source="unused")
+    arm.pipe = types.SimpleNamespace(models=models)
+    arm.flow_backend = "flash_attn_3"
+    x = torch.zeros(1)
+    with arm._flow_attention():
+        models["shape_slat_flow_model_512"](x)
+        models["shape_slat_flow_model_1024"](x)
+        assert (dense.BACKEND, sparse.ATTN) == ("flash_attn", "flash_attn")
+        with pytest.raises(ValueError):
+            models["tex_slat_flow_model_1024"](x)
+        assert (dense.BACKEND, sparse.ATTN) == ("flash_attn", "flash_attn")     # restored after an exception too
+    assert seen == [("flash_attn", "flash_attn"), ("flash_attn_3", "flash_attn_3"), ("flash_attn_3", "flash_attn_3")]
+    seen.clear()
+    models["shape_slat_flow_model_1024"](x)                                     # hooks removed with the block
+    assert seen == [("flash_attn", "flash_attn")]
+    # FlashAttention-2 fallback and arms without the FA3 levers leave the switches alone
+    arm.flow_backend = "flash_attn"
+    seen.clear()
+    with arm._flow_attention():
+        models["shape_slat_flow_model_1024"](x)
+    plain = mp.Trellis2MeshPath("mesh_path", source="unused")
+    plain.pipe, plain.flow_backend = arm.pipe, "flash_attn_3"
+    with plain._flow_attention():
+        models["shape_slat_flow_model_1024"](x)
+    assert seen == [("flash_attn", "flash_attn")] * 2
+
+
+def test_infer_trellis2_arguments(tmp_path):
+    sys.path.insert(0, str(REPO / "scripts"))
+    import infer_trellis2 as it
+
+    a = it.parse_args(["--image", "x.png", "--output", str(tmp_path / "o.glb")])
+    assert a.arm == it.DEFAULT_ARM == "mesh_path" and a.seed == 42 and a.warmup == 0 and a.tf32 == "on"
+    assert it.jobs_from_args(a)[0][0] == "o" and it.jobs_from_args(a)[0][2] == tmp_path / "o.glb"
+    listing = tmp_path / "l.jsonl"
+    listing.write_text(json.dumps({"id": "a_v0", "path": str(tmp_path / "a.png")}) + "\n")
+    a = it.parse_args(["--list", str(listing), "--out-dir", str(tmp_path / "out"), "--arm", "mesh_path_fa3", "--fa2"])
+    assert [(j[0], j[2]) for j in it.jobs_from_args(a)] == [("a_v0", tmp_path / "out" / "a_v0.glb")]
+    for bad in (["--image", "x.png"], ["--list", str(listing)], ["--image", "x.png", "--output", "o.glb", "--arm", "nope"],
+                ["--image", "x.png", "--output", "o.glb", "--arm", "stock", "--fa2"],
+                ["--image", "x.png", "--output", "o.glb", "--warmup", "-1"]):
+        with pytest.raises(SystemExit):
+            it.parse_args(bad)
+    assert set(it.USER_ARMS) <= set(mp.ALL_ARMS)
+    assert it.parse_args(["--image", "x.png", "--output", "o.glb", "--keep-models-on-gpu"]).keep_models_on_gpu
+
+
+def test_keep_models_on_gpu(monkeypatch):
+    """The flag switches the pipeline's own low_vram off once; mixing both settings on one pipeline is refused."""
+    calls = []
+    pipe = types.SimpleNamespace(low_vram=True, default_pipeline_type=t2p.PIPELINE_TYPE, cuda=lambda: calls.append("cuda"))
+    monkeypatch.setattr(t2p, "load_pipeline", lambda source, weights: pipe)
+    monkeypatch.setattr(t2p, "checkout_commit", lambda source: t2p.COMMIT)
+    default = t2p.Trellis2Stock(source="unused")
+    assert default.load()["low_vram"] is True and calls == []
+    on = t2p.Trellis2Stock(source="unused", keep_models_on_gpu=True)
+    assert on.load()["low_vram"] is False and calls == ["cuda"] and pipe.low_vram is False
+    assert on.load()["low_vram"] is False and calls == ["cuda"]              # already on the GPU: nothing to move
+    with pytest.raises(RuntimeError):
+        default.load()
+    a = time_trellis2.parser().parse_args(["--image", "x.png", "--out-dir", "o", "--keep-models-on-gpu"])
+    assert a.keep_models_on_gpu and not time_trellis2.parser().parse_args(["--image", "x.png", "--out-dir", "o"]).keep_models_on_gpu
 
 
 def test_configure_process(clean_env, tmp_path):

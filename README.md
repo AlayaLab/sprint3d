@@ -21,7 +21,9 @@ Most of the time of such a pipeline is spent after its networks: the released Pi
 its end-to-end time in mesh post-processing and 14 % in its four rectified flows. Sprint3D rebuilds the mesh
 post-processing on the GPU and takes it off the critical path, cuts the per-evaluation overhead of the flows, and
 replaces the four flows by distilled *students* (LoRA adapters on the released flow models) that need 8 network
-evaluations per image instead of 76.
+evaluations per image instead of 76. The rebuilt post-processing is not tied to Pixal3D: without any training, it
+also speeds up [TRELLIS.2](https://github.com/microsoft/TRELLIS.2) as released
+([below](#mesh-post-processing-alone-on-trellis2)).
 
 <p align="center">
   <img src="assets/pipeline.png" width="100%" alt="The Sprint3D pipeline: image conditioner, structure flow, coarse- and fine-shape flows, texture flow, GPU mesh post-processing">
@@ -35,6 +37,8 @@ evaluations per image instead of 76.
 
 ## Results
 
+### Full pipeline, on Pixal3D
+
 | Pipeline | End-to-end time ↓ | Network evaluations ↓ | IoU ↑ | Normal PSNR ↑ | Normal SSIM ↑ | Normal LPIPS ↓ | Mean angular error ↓ |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Pixal3D (released) | 133.0 s | 76 | **96.97** | 20.87 | 0.668 | 0.021 | 14.25° |
@@ -47,10 +51,10 @@ point-cloud encoders ULIP-2 and Uni3D and has less fine texture detail than the 
 student replaces. The [report](https://arxiv.org/abs/2611.16701) has the comparison with other generators and the
 time saved by each change.
 
-## TRELLIS.2
+### Mesh post-processing alone, on TRELLIS.2
 
-The rebuilt mesh post-processing alone also speeds up [TRELLIS.2](https://github.com/microsoft/TRELLIS.2), which
-uses the same GLB export code, by 6.7× without a detectable change in the evaluated metrics.
+The rebuilt mesh post-processing alone speeds up TRELLIS.2, which uses the same GLB export code, by 6.7× without a
+detectable change in the evaluated metrics.
 
 | Configuration | End-to-end time ↓ | Post-processing ↓ | Speed-up |
 |---|---:|---:|---:|
@@ -60,8 +64,9 @@ uses the same GLB export code, by 6.7× without a detectable change in the evalu
 TRELLIS.2-4B at its released settings on 40 validation objects (two views each): medians, 95 % CI in brackets
 (Table 3 of the report; 5.7× in its conservative estimate). Only the mesh post-processing is carried over, not the
 flow engineering or the distilled students, and running the mesh work concurrently with the texture flow does not
-save time in TRELLIS.2. The port wraps an unmodified TRELLIS.2 checkout: see
-[TRELLIS.2 port](docs/REPRODUCE_PAPER.md#trellis2-port) for the commands.
+save time in TRELLIS.2. `scripts/infer_trellis2.py` runs an unmodified TRELLIS.2 checkout this way on your own
+images: [docs/TRELLIS2.md](docs/TRELLIS2.md) has its options and measurements made after the report,
+[docs/REPRODUCE_PAPER.md](docs/REPRODUCE_PAPER.md#trellis2-port) the commands behind the table.
 
 ## Installation
 
@@ -108,6 +113,7 @@ python scripts/infer.py --image third_party/Pixal3D/assets/images/4_img.png --ou
 
 | Topic | Where |
 |---|---|
+| TRELLIS.2 with this post-processing (`scripts/infer_trellis2.py`) | [docs/TRELLIS2.md](docs/TRELLIS2.md) |
 | Timing protocol behind the numbers above | [docs/TIMING.md](docs/TIMING.md) |
 | Evaluation suite and object lists (no data is distributed) | [docs/EVALUATION.md](docs/EVALUATION.md), [docs/DATA.md](docs/DATA.md) |
 | The individual optimizations and their flags | [docs/LEVERS.md](docs/LEVERS.md) |

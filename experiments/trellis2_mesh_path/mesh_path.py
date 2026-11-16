@@ -24,10 +24,26 @@ Arms (levers of docs/LEVERS.md; ``--disable`` removes one):
   mesh_path_serial           mesh_path without mesh_prep_worker_thread: TRELLIS.2's run() unchanged, then the
                              mesh path on the main thread (control: what the overlap contributes)
 
+  mesh_path_fa3              mesh_path + fa3_fine_shape_flow, fa3_texture_flow  (not in the report: added after
+                                                                            it, see docs/TRELLIS2.md)
+
 Without ``mesh_prep_worker_thread`` an arm always takes the serial form. The levers ``per_tile_single_thread_unwrap``
 and ``pinned_bvh_transfers`` of the measured mesh path act on code paths that the GPU chart segmentation and the GPU
 BVH replace, so they have no counterpart here (docs/LEVERS.md); ``gpu_chart_segmentation`` cannot be switched off
 (the tiled CPU UV path is not part of this package).
+
+``mesh_path_fa3`` also changes the attention kernel of two flows, as the deployed configuration does for Pixal3D:
+the 1024 shape flow of the cascade and the texture flow run on FlashAttention-3, every other network stays on
+FlashAttention-2. TRELLIS.2 has this backend itself (``flash_attn_3`` in ``trellis2.modules.attention.config`` and
+``trellis2.modules.sparse.config``); the arm selects it through TRELLIS.2's own ``set_backend`` /
+``set_attn_backend`` for the duration of each forward pass of these two models (PyTorch forward hooks), so
+TRELLIS.2 stays unmodified. The support of the latents is unchanged (the structure flow and the 512 shape flow,
+which decide it, keep their kernel), but their values are not those of TRELLIS.2: the other kernel rounds every
+bf16 attention layer differently, and twelve guided sampling steps amplify the difference, so this arm is
+output-changing (docs/TRELLIS2.md gives the measured agreement of the latents and of the rendered outputs;
+latent_agreement.py and view_agreement.py compute it). FlashAttention-3 needs a Hopper GPU and the build of
+``env/build_fa3.sh``; without it, or with ``attention_fallback="fa2"``, the arm runs on FlashAttention-2 and equals
+``mesh_path``.
 """
 from __future__ import annotations
 
@@ -46,6 +62,9 @@ from trellis2_pipeline import (MAX_NUM_TOKENS, SIMPLIFY_BEFORE_EXPORT, WEIGHTS, 
 
 MESH_LEVERS = ("mesh_prep_worker_thread", "fixed_bake_launch_config", "fast_gpu_simplify", "gpu_bvh_build",
                "gpu_chart_segmentation", "lean_glb_writer", "adaptive_remesh")
+# Flow levers with a counterpart in TRELLIS.2: the attention kernel of one flow model (key of pipe.models).
+FLOW_LEVERS = ("fa3_fine_shape_flow", "fa3_texture_flow")
+FA3_MODELS = {"fa3_fine_shape_flow": "shape_slat_flow_model_1024", "fa3_texture_flow": "tex_slat_flow_model_1024"}
 ARMS = {
     "mesh_path": ("mesh_prep_worker_thread", "fixed_bake_launch_config", "fast_gpu_simplify", "gpu_bvh_build",
                   "gpu_chart_segmentation", "lean_glb_writer"),
@@ -53,6 +72,8 @@ ARMS = {
                                   "gpu_bvh_build", "gpu_chart_segmentation", "lean_glb_writer", "adaptive_remesh"),
     "mesh_path_serial": ("fixed_bake_launch_config", "fast_gpu_simplify", "gpu_bvh_build", "gpu_chart_segmentation",
                          "lean_glb_writer"),
+    "mesh_path_fa3": ("mesh_prep_worker_thread", "fixed_bake_launch_config", "fast_gpu_simplify", "gpu_bvh_build",
+                      "gpu_chart_segmentation", "lean_glb_writer", "fa3_fine_shape_flow", "fa3_texture_flow"),
 }
 ALL_ARMS = ("stock",) + tuple(ARMS)
 
@@ -63,8 +84,9 @@ def arm_levers(arm: str, disable: Iterable[str] = ()) -> frozenset:
         raise KeyError(f"unknown mesh-path arm {arm!r}; choose from {sorted(ARMS)}")
     disable = list(disable)
     for name in disable:
-        if name not in MESH_LEVERS:
-            raise KeyError(f"{name!r} is not a lever of the mesh path; choose from {list(MESH_LEVERS)}")
+        if name not in MESH_LEVERS + FLOW_LEVERS:
+            raise KeyError(f"{name!r} is not a lever of the mesh path; choose from "
+                           f"{list(MESH_LEVERS + FLOW_LEVERS)}")
         if name == "gpu_chart_segmentation":
             raise ValueError("gpu_chart_segmentation cannot be switched off: the tiled CPU UV path it replaces is "
                              "not part of this package")
@@ -75,10 +97,14 @@ class Trellis2MeshPath(Trellis2Base):
     """TRELLIS.2 generation unchanged; post-processing by fastpixal3d.mesh / fastpixal3d.export."""
 
     def __init__(self, arm: str = "mesh_path", disable: Iterable[str] = (), source: Optional[str] = None,
-                 weights: str = WEIGHTS, record_latents: bool = True):
-        super().__init__(source=source, weights=weights, record_latents=record_latents)
+                 weights: str = WEIGHTS, record_latents: bool = True, attention_fallback: Optional[str] = None,
+                 save_latents: bool = False, keep_models_on_gpu: bool = False):
+        super().__init__(source=source, weights=weights, record_latents=record_latents, save_latents=save_latents,
+                         keep_models_on_gpu=keep_models_on_gpu)
         self.arm = arm
         self.levers = arm_levers(arm, disable)
+        self.attention_fallback = attention_fallback
+        self.flow_backend = "flash_attn"      # set by load(): the kernel of the flows named by the FA3 levers
         self.mesh_module = self.bvh_cls = None
 
     def load(self) -> Dict[str, Any]:
@@ -97,6 +123,17 @@ class Trellis2MeshPath(Trellis2Base):
         info.update(levers=sorted(self.levers), mesh_module=self.mesh_module.__name__,
                     bvh=bvh_impl_name("gpu_bvh_build" in self.levers),
                     png_encoder="fpng" if ("lean_glb_writer" in self.levers and fpng_module() is not None) else "pillow")
+        if self.levers & set(FLOW_LEVERS):
+            from fastpixal3d.runtime.attention import fa3_status, fast_backend
+
+            self.flow_backend = fast_backend(self.attention_fallback)
+            info.update(flow_attention={FA3_MODELS[name]: self.flow_backend
+                                        for name in FLOW_LEVERS if name in self.levers},
+                        fa3_status=fa3_status())
+            if self.flow_backend != "flash_attn_3":
+                print(f"[trellis2] {self.arm}: FlashAttention-3 is not used ({fa3_status()}"
+                      f"{', forced FlashAttention-2' if self.attention_fallback == 'fa2' else ''}); "
+                      "the flows run on FlashAttention-2", flush=True)
         return info
 
     def settings(self) -> Dict[str, Any]:
@@ -106,6 +143,42 @@ class Trellis2MeshPath(Trellis2Base):
         return out
 
     # ------------------------------------------------------------------------------------------- helpers
+    @contextlib.contextmanager
+    def _flow_attention(self):
+        """FlashAttention-3 inside the forward passes of the flow models named by the FA3 levers.
+
+        TRELLIS.2 reads its two attention switches at call time. A forward pre-hook on the flow model sets both
+        to ``flash_attn_3`` through TRELLIS.2's own setters and a forward hook restores the previous values, so
+        every other network of the request (and every other arm that shares the pipeline) keeps its kernel."""
+        models = [self.pipe.models[FA3_MODELS[name]] for name in FLOW_LEVERS if name in self.levers]
+        if not models or self.flow_backend == "flash_attn":
+            yield
+            return
+        import trellis2.modules.attention.config as dense
+        import trellis2.modules.sparse.config as sparse
+
+        backend, saved = self.flow_backend, []
+
+        def enter(module, args):
+            saved.append((dense.BACKEND, sparse.ATTN))
+            dense.set_backend(backend)
+            sparse.set_attn_backend(backend)
+
+        def leave(module, args, output):
+            previous = saved.pop()
+            dense.set_backend(previous[0])
+            sparse.set_attn_backend(previous[1])
+
+        handles = []
+        for model in models:
+            handles.append(model.register_forward_pre_hook(enter))
+            handles.append(model.register_forward_hook(leave, always_call=True))
+        try:
+            yield
+        finally:
+            for handle in handles:
+                handle.remove()
+
     def _launch_config(self):
         from fastpixal3d.mesh import bake
 
@@ -149,8 +222,9 @@ class Trellis2MeshPath(Trellis2Base):
         import torch
 
         self.pipe.stages = stages
+        self._request_dir = out_dir
         try:
-            with torch.no_grad():
+            with torch.no_grad(), self._flow_attention():
                 if "mesh_prep_worker_thread" in self.levers:
                     return self._run_overlapped(image_path, out_dir, seed, stages)
                 return self._run_serial(image_path, out_dir, seed, stages)
@@ -240,7 +314,11 @@ class Trellis2MeshPath(Trellis2Base):
 
 
 def build_arm(arm: str, disable: Iterable[str] = (), source: Optional[str] = None, weights: str = WEIGHTS,
-              record_latents: bool = True):
+              record_latents: bool = True, attention_fallback: Optional[str] = None, save_latents: bool = False,
+              keep_models_on_gpu: bool = False):
     if arm == "stock":
-        return Trellis2Stock(source=source, weights=weights, record_latents=record_latents)
-    return Trellis2MeshPath(arm, disable, source=source, weights=weights, record_latents=record_latents)
+        return Trellis2Stock(source=source, weights=weights, record_latents=record_latents,
+                             save_latents=save_latents, keep_models_on_gpu=keep_models_on_gpu)
+    return Trellis2MeshPath(arm, disable, source=source, weights=weights, record_latents=record_latents,
+                            attention_fallback=attention_fallback, save_latents=save_latents,
+                            keep_models_on_gpu=keep_models_on_gpu)

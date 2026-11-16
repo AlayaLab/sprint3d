@@ -189,6 +189,9 @@ only the post-processing after the flows is replaced by this package's mesh path
 `experiments/trellis2_mesh_path/` (TRELLIS.2 itself at commit `75fbf018`, unmodified; installation in
 [experiments/baselines/README.md](../experiments/baselines/README.md)).
 
+Using the port on your own images, the configuration `mesh_path_fa3` and measurements made after the report are
+described in [TRELLIS2.md](TRELLIS2.md); this section covers the numbers of the report.
+
 ### How the port is built
 
 `mesh_path.py` is a wrapper, not a patch. It imports TRELLIS.2 from an unmodified checkout and reassigns nothing in
