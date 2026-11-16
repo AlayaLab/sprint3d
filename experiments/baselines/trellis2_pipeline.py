@@ -45,7 +45,7 @@ FLOW_STAGES = ("get_cond", "sample_sparse_structure", "sample_shape_slat", "samp
 def default_source() -> str:
     from baseline_io import REPO
 
-    return os.environ.get("FASTPIXAL3D_TRELLIS2_SRC") or str(REPO / "third_party" / "TRELLIS.2")
+    return os.environ.get("SPRINT3D_TRELLIS2_SRC") or str(REPO / "third_party" / "TRELLIS.2")
 
 
 def timed_pipeline_class(base):

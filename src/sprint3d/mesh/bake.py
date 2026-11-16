@@ -8,8 +8,8 @@ GPU phase (worker thread when ``mesh_prep_worker_thread`` is on)
     half grid) -> simplify to the face budget -> drop degenerate faces (->
     GPU chart clustering on the tiled mesh path).
 UV phase (worker thread, concurrent with the texture flow)
-    UV atlas: on the GPU (:mod:`fastpixal3d.mesh.uv_atlas`), or 16 tiles
-    unwrapped on the CPU on the tiled mesh path (:mod:`fastpixal3d.mesh.tiled_path`).
+    UV atlas: on the GPU (:mod:`sprint3d.mesh.uv_atlas`), or 16 tiles
+    unwrapped on the CPU on the tiled mesh path (:mod:`sprint3d.mesh.tiled_path`).
 finish (main thread)
     vertex normals of the simplified mesh, gathered to the atlas vertices.
 bake (main thread)
@@ -153,7 +153,7 @@ def geometry_gpu_phase(vertices: torch.Tensor, faces: torch.Tensor, grid_size: i
         new_vertices, _new_faces = mesh.read()
     else:
         # Tiled mesh path: CuMesh's GPU chart clustering; the charts are unwrapped on the CPU
-        # (fastpixal3d.mesh.tiled_path.uv_phase).
+        # (sprint3d.mesh.tiled_path.uv_phase).
         from .tiled_path import compute_charts
 
         new_vertices, num_charts, chart_vmap, chart_faces, chart_vertex_offset, chart_face_offset = compute_charts(

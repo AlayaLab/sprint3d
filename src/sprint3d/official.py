@@ -21,7 +21,7 @@ Additions, none of which changes the official code path:
   excluded from the end-to-end time. ``run_inference`` moves MoGe-2 to the CPU after use, so the memoised
   model is moved back to the GPU on each call (inside the timed window, as in the reference measurement);
 * the auxiliary models (DINOv3, MoGe-2, RMBG-2.0, NAF) are read from the weights directory at their pinned
-  revisions instead of being fetched by hub id (:mod:`fastpixal3d.auxiliary`; the same files);
+  revisions instead of being fetched by hub id (:mod:`sprint3d.auxiliary`; the same files);
 * the camera returned by ``inference.get_camera_params_wild_moge`` is recorded;
 * per-stage wall times, with CUDA synchronisation around each timed call (record only);
 * the FlexGEMM autotune cache is a file outside the Pixal3D checkout (``inference.py`` points it at a
@@ -189,7 +189,7 @@ class OfficialPixal3D:
     def run(self, image_path: Union[str, Path], output_path: Union[str, Path], object_id: Optional[str] = None,
             seed: Optional[int] = None) -> Dict[str, Any]:
         """Run the official script on one input; returns timings and statistics (same layout as
-        :meth:`fastpixal3d.pipeline.FastPixal3D.run`)."""
+        :meth:`sprint3d.pipeline.Sprint3D.run`)."""
         import torch
 
         image_path, output_path = Path(image_path).resolve(), Path(output_path).resolve()

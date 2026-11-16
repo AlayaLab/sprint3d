@@ -101,7 +101,7 @@ def sample_forever(path: str, interval: float = 30.0) -> None:
 
 def start_sampler(path: str, interval: float = 30.0):
     """Start :func:`sample_forever` in a separate low-priority process; returns the process handle."""
-    code = ("import sys; from fastpixal3d.runtime.environment import sample_forever; "
+    code = ("import sys; from sprint3d.runtime.environment import sample_forever; "
             "sample_forever(sys.argv[1], float(sys.argv[2]))")
     src = str(Path(__file__).resolve().parents[2])
     env = dict(os.environ, PYTHONPATH=os.pathsep.join([src, os.environ.get("PYTHONPATH", "")]))

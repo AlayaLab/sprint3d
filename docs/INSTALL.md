@@ -11,8 +11,8 @@ download.pytorch.org, GitHub, GitLab (Eigen) and whl.natten.org; about 30 GB of 
 
 ```bash
 git clone --recursive https://github.com/AlayaLab/sprint3d.git && cd sprint3d   # with third_party/ (section 3)
-bash env/install.sh              # creates the conda environment "fastpixal3d" and builds everything
-conda activate fastpixal3d
+bash env/install.sh              # creates the conda environment "sprint3d" and builds everything
+conda activate sprint3d
 python scripts/download_weights.py   # section 4
 bash scripts/check.sh                # CPU tests, then one example image on the GPU
 ```
@@ -21,7 +21,7 @@ bash scripts/check.sh                # CPU tests, then one example image on the 
 
 | variable | default | meaning |
 |---|---|---|
-| `ENV_NAME` | `fastpixal3d` | name of the conda environment |
+| `ENV_NAME` | `sprint3d` | name of the conda environment |
 | `ENV_PREFIX` | -- | a directory for the environment instead of a name (`ENV_PREFIX=/path/env bash env/install.sh`) |
 | `CONDA` | first of `conda`, `mamba`, `micromamba` on `PATH` | the conda frontend |
 | `MAX_JOBS` | 4 | parallel compile jobs |
@@ -77,7 +77,7 @@ For another environment manager or a manual installation: an environment with Py
 packages, then the source builds against the installed PyTorch (`--no-build-isolation`), in this order.
 
 ```bash
-conda env create -f env/environment.yml && conda activate fastpixal3d   # or: pip install -r env/requirements-runtime.lock
+conda env create -f env/environment.yml && conda activate sprint3d   # or: pip install -r env/requirements-runtime.lock
 export MAX_JOBS=4 TORCH_CUDA_ARCH_LIST=9.0 CUDA_HOME=$CONDA_PREFIX
 export CPATH=$CONDA_PREFIX/targets/x86_64-linux/include${CPATH:+:$CPATH}
 ```
@@ -135,7 +135,7 @@ Then the patched native extensions (below), `git submodule update --init third_p
 
 Two levers need patched builds of CuMesh (`fast_gpu_simplify`) and cubvh (`gpu_bvh_build`).
 `native/build_native.sh` clones the pinned upstream commits, renames the modules to
-`fastpixal3d_cumesh` and `fastpixal3d_cubvh` (so they coexist with the stock `cumesh` that
+`sprint3d_cumesh` and `sprint3d_cubvh` (so they coexist with the stock `cumesh` that
 o_voxel imports), applies the patch series under `native/<package>/patches/` and installs both (22 minutes
 with 4 jobs):
 
@@ -157,7 +157,7 @@ and the list of which configuration needs which build in `native/legacy/README.m
 
 The pipeline imports the unmodified Pixal3D code (`TencentARC/Pixal3D` at
 `28efad66fdcbd8174a8538d9baf71fe34fe4b6d2`) from `third_party/Pixal3D`. Another checkout of the same
-commit can be used with `--pixal3d-src` or `FASTPIXAL3D_PIXAL3D_SRC`.
+commit can be used with `--pixal3d-src` or `SPRINT3D_PIXAL3D_SRC`.
 
 All upstream sources are git submodules under `third_party/`, at the commits the results were obtained
 with. Only `third_party/Pixal3D` is needed to run inference (`git submodule update --init
@@ -183,19 +183,19 @@ Hunyuan3D-2.1, the third baseline, is not a submodule; `experiments/baselines/RE
 ## 4. Weights
 
 `scripts/download_weights.py` downloads every file pinned in `weights/sources.json` into one directory,
-the *weights directory*: `weights/` by default, or `$FASTPIXAL3D_WEIGHTS` (both scripts also take `--root`).
+the *weights directory*: `weights/` by default, or `$SPRINT3D_WEIGHTS` (both scripts also take `--root`).
 The package reads every model from there; it is the only copy needed:
 
 | subdirectory | model | how the package uses it |
 |---|---|---|
-| `students/` | the four student adapters (`students.json` and `.safetensors` files) | default of `--students` / `FASTPIXAL3D_STUDENTS` |
-| `pixal3d/` | Pixal3D flows and decoders (`TencentARC/Pixal3D`; gated in the EU) | default of `--pixal3d` / `FASTPIXAL3D_PIXAL3D` |
+| `students/` | the four student adapters (`students.json` and `.safetensors` files) | default of `--students` / `SPRINT3D_STUDENTS` |
+| `pixal3d/` | Pixal3D flows and decoders (`TencentARC/Pixal3D`; gated in the EU) | default of `--pixal3d` / `SPRINT3D_PIXAL3D` |
 | `dinov3/`, `moge2/`, `rmbg2/`, `naf/` | DINOv3 ViT-L/16, MoGe-2 ViT-L, RMBG-2.0 (gated), NAF | given to Pixal3D's own loaders in place of their hub ids |
 
 `--students` and `--pixal3d` (or the variables) point elsewhere when needed; `--pixal3d` also accepts a
 Hugging Face repository id. Pixal3D's `inference.py` loads the four auxiliary models by hub id at their
 latest revision, into `HF_HOME` and `TORCH_HOME`; the package passes the same loaders the files of the
-weights directory instead (`src/fastpixal3d/auxiliary.py`), so nothing is downloaded twice and the pinned
+weights directory instead (`src/sprint3d/auxiliary.py`), so nothing is downloaded twice and the pinned
 revisions are used. A model whose files are not all in the weights directory is loaded as Pixal3D's code
 loads it, by hub id through `HF_HOME` / `TORCH_HOME`. NAF's model code, which is not a weight file, is
 fetched once by `torch.hub` at the pinned commit into `TORCH_HOME/hub`.
@@ -219,7 +219,7 @@ python scripts/infer.py --image input.png --output out/obj_v00.glb \
 ```
 
 The export uses the settings of Pixal3D's `inference.py`: a target of 1,000,000 faces and a 4096 x 4096
-texture (`fastpixal3d.config.EXPORT`), as in all comparisons.
+texture (`sprint3d.config.EXPORT`), as in all comparisons.
 
 Useful options:
 
@@ -246,11 +246,11 @@ measured configuration.
 From Python:
 
 ```python
-from fastpixal3d import Config
-from fastpixal3d.pipeline import FastPixal3D, configure_process
+from sprint3d import Config
+from sprint3d.pipeline import Sprint3D, configure_process
 
 configure_process(threads=8)                     # before CUDA is initialised
-model = FastPixal3D.load(Config())               # weights from the environment variables
+model = Sprint3D.load(Config())               # weights from the environment variables
 result = model.run("input.png", "out/obj_v00.glb", object_id="obj")
 print(result["timings"]["e2e_s"], result["stats"]["output_faces"])
 ```
@@ -259,7 +259,7 @@ print(result["timings"]["e2e_s"], result["stats"]["output_faces"])
 
 `scripts/run_official.py` runs Pixal3D's own `inference.py` unmodified at its defaults (the reference of
 the comparisons) and writes the same `<stem>.glb` / `<stem>.json` pair as `scripts/infer.py`; what it
-calls is documented at the top of `src/fastpixal3d/official.py`. The timing protocol and its scripts
+calls is documented at the top of `src/sprint3d/official.py`. The timing protocol and its scripts
 (`scripts/time_e2e.py`, `scripts/analyze_timing.py`, `scripts/parity_run.sh`) are described in
 [TIMING.md](TIMING.md).
 

@@ -1,5 +1,5 @@
 """The training loop shared by the structure and texture trainers (:func:`start` and :func:`build` also
-serve the consistency trainer of the shape students, :mod:`fastpixal3d.training.consistency`).
+serve the consistency trainer of the shape students, :mod:`sprint3d.training.consistency`).
 
 Order of operations (the order of the training runs; it fixes the initial adapters and the sample
 sequence of a seed):

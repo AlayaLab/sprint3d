@@ -124,7 +124,7 @@ def structure_batches(gen, n_updates=3, accum=4, res=16):
 
 
 def texture_batches(gen, n_updates=3, accum=4):
-    from fastpixal3d.training.schedule import texture_initial_noise
+    from sprint3d.training.schedule import texture_initial_noise
 
     out = []
     for u in range(n_updates):

@@ -3,8 +3,8 @@ import math
 import pytest
 import torch
 
-from fastpixal3d.mesh import remesh as R
-from fastpixal3d.mesh import uv_atlas as U
+from sprint3d.mesh import remesh as R
+from sprint3d.mesh import uv_atlas as U
 
 
 def test_remesh_divisor_rule():
@@ -75,7 +75,7 @@ def test_shelf_pack_fits():
 def test_texture_map_to_uint8_matches_direct_conversion():
     import numpy as np
 
-    from fastpixal3d.mesh.bake import texture_map_to_uint8
+    from sprint3d.mesh.bake import texture_map_to_uint8
 
     def direct(values):
         return np.clip(values.cpu().numpy() * 255, 0, 255).astype(np.uint8)

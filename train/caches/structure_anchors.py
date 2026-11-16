@@ -7,7 +7,7 @@ For each view with a structure conditioning record (structure_conditioning.py), 
 structure sampler runs 12 Euler steps with ``rescale_t = 3`` (the student's grid, so that the
 student's 4-step grid is a subsequence of it) and the teacher's guidance: strength 7.5, rescale
 0.7, interval [0.6, 1.0], negative conditioning = zeros. The initial noise ``[1, 8, 16, 16, 16]``
-is drawn from a seed derived from the view name (fastpixal3d.training.schedule), so index 0 is
+is drawn from a seed derived from the view name (sprint3d.training.schedule), so index 0 is
 never stored. The states after steps 2, 3, 4, 6, 8, 9, 10 and 12 are stored as bfloat16
 ``[4096, 8]`` token matrices (full 16^3 grid, C order).
 
@@ -24,10 +24,10 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO / "src") not in sys.path:
     sys.path.insert(0, str(REPO / "src"))
 
-from fastpixal3d.training import cachework as W  # noqa: E402
+from sprint3d.training import cachework as W  # noqa: E402
 
-from fastpixal3d.training.teacher import RESCALE_T, STEPS  # noqa: E402
-from fastpixal3d.training.teacher import STRUCTURE_GUIDANCE as GUIDANCE  # noqa: E402
+from sprint3d.training.teacher import RESCALE_T, STEPS  # noqa: E402
+from sprint3d.training.teacher import STRUCTURE_GUIDANCE as GUIDANCE  # noqa: E402
 
 SCHEMA = ("structure_anchors", 1)
 STORED = (2, 3, 4, 6, 8, 9, 10, 12)
@@ -36,12 +36,12 @@ STORED = (2, 3, 4, 6, 8, 9, 10, 12)
 def main(argv=None) -> int:
     args = W.parse_args(__doc__.split("\n\n")[0], argv)
     cfg = W.load(args)
-    from fastpixal3d.training.environment import configure_process, load_pipeline, weight_paths
+    from sprint3d.training.environment import configure_process, load_pipeline, weight_paths
 
     configure_process(threads=cfg["runtime"]["threads"], tf32_override=cfg["runtime"]["tf32_override"])
     cond_dir = W.output_dir(cfg, "structure_conditioning", args.dataset)
     out_dir = W.output_dir(cfg, "structure_anchors", args.dataset)
-    from fastpixal3d.training.records import record_names
+    from sprint3d.training.records import record_names
 
     names = record_names(cond_dir)
     if not W.pending(args, names, out_dir):
@@ -49,9 +49,9 @@ def main(argv=None) -> int:
         return 0
     import torch
 
-    from fastpixal3d.training.records import load_record
-    from fastpixal3d.training.schedule import STRUCTURE_NOISE_SALT, full_grid_gather, full_grid_index, stable_seed
-    from fastpixal3d.training.teacher import structure_trajectory
+    from sprint3d.training.records import load_record
+    from sprint3d.training.schedule import STRUCTURE_NOISE_SALT, full_grid_gather, full_grid_index, stable_seed
+    from sprint3d.training.teacher import structure_trajectory
 
     pipeline = load_pipeline(weight_paths(cfg["pixal3d"]["model"], cfg["pixal3d"]["source"]),
                              device=cfg["runtime"]["device"])

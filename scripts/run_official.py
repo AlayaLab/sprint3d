@@ -8,7 +8,7 @@ For every input this calls, unmodified, ``run_inference(image_path=<input>, outp
 model_path=<weights>)`` from Pixal3D's ``inference.py`` with all other arguments at their defaults -- the
 same call as ``python inference.py --image <input> --output <out>/<id>.glb --model_path <weights>``
 (seed 42, 12 steps per stage, MoGe-2 camera, 1,000,000 faces, 4096 x 4096 WebP textures). The models are
-loaded once per process; see ``fastpixal3d/official.py`` for exactly what is added around the call.
+loaded once per process; see ``sprint3d/official.py`` for exactly what is added around the call.
 
 Outputs per input, next to each other: ``<id>.glb`` and ``<id>.json`` (the inference-time camera, same
 format as ``scripts/infer.py``; docs/INSTALL.md "Output format"). One JSON line per input is appended to
@@ -41,7 +41,7 @@ def parse_args(argv=None):
     ap.add_argument("--object-id", default=None, help="(--image) default: output stem")
     ap.add_argument("--seed", type=int, default=None, help="default: the script's own default (42)")
     ap.add_argument("--pixal3d", default=None,
-                    help="Pixal3D weights: local directory or Hugging Face repo id (default: FASTPIXAL3D_PIXAL3D, "
+                    help="Pixal3D weights: local directory or Hugging Face repo id (default: SPRINT3D_PIXAL3D, "
                          "else <weights dir>/pixal3d, else the pinned revision on Hugging Face)")
     ap.add_argument("--pixal3d-src", default=None, help="Pixal3D source checkout (default: third_party/Pixal3D)")
     ap.add_argument("--hf-home", default=None)
@@ -83,14 +83,14 @@ def main(argv=None) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     cache = str(Path(args.autotune_cache).resolve()) if args.autotune_cache else None
 
-    from fastpixal3d.official import configure_official_process
-    from fastpixal3d.weights import WeightPaths
+    from sprint3d.official import configure_official_process
+    from sprint3d.weights import WeightPaths
 
     weights = WeightPaths.from_env(pixal3d_src=args.pixal3d_src, pixal3d=args.pixal3d, hf_home=args.hf_home,
                                    torch_home=args.torch_home, offline=True if args.offline else None)
     configure_official_process(threads=args.threads, tf32_override=args.tf32 == "on", autotune_cache=cache)
-    from fastpixal3d.official import OfficialPixal3D
-    from fastpixal3d.pipeline import camera_record
+    from sprint3d.official import OfficialPixal3D
+    from sprint3d.pipeline import camera_record
 
     model = OfficialPixal3D.load(weights, work_dir=out_dir)
     print(f"[official] loaded in {model.info['load_s']:.1f} s ({model.info['model_path']})", flush=True)

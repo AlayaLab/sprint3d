@@ -6,7 +6,7 @@ teacher, see :class:`ShapeStudentNetwork`).
 
 Parameter names. The flow is held as ``backbone.model`` inside the student network, so the adapter
 parameters are named ``backbone.model.blocks.<i>.<layer>.lora_{A,B}.weight`` -- the key convention
-of the released weights (``fastpixal3d.students.convert``).
+of the released weights (``sprint3d.students.convert``).
 
 Initialisation (kept identical to the runs that produced the released students). The training
 script seeds the global generator (``torch.manual_seed(seed)``), builds the flow with

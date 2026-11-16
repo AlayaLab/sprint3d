@@ -14,11 +14,11 @@ index 0000000..f572c16
 +from torch.utils.cpp_extension import BuildExtension, CppExtension
 +
 +setup(
-+    name="fastpixal3d_xatlas_single",
++    name="sprint3d_xatlas_single",
 +    version="0.0.1",
 +    ext_modules=[
 +        CppExtension(
-+            name="fastpixal3d_xatlas_single",
++            name="sprint3d_xatlas_single",
 +            sources=["xatlas.cpp", "binding.cpp"],
 +            extra_compile_args=["-O3", "-std=c++17", "-DXA_MULTITHREADED=0", "-fvisibility=hidden"],
 +        )

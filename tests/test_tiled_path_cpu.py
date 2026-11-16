@@ -4,8 +4,8 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from fastpixal3d.config import Levers
-from fastpixal3d.mesh import tiled_path as T
+from sprint3d.config import Levers
+from sprint3d.mesh import tiled_path as T
 
 
 def _grid_chart(nx, ny, offset=(0.0, 0.0, 0.0), scale=1.0):
@@ -127,7 +127,7 @@ def test_missing_legacy_build_names_the_build_script(monkeypatch):
     real = importlib.import_module
 
     def fake(name, *a, **k):
-        if name.startswith("fastpixal3d_bvh_"):
+        if name.startswith("sprint3d_bvh_"):
             raise ImportError(name)
         return real(name, *a, **k)
 

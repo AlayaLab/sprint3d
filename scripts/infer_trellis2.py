@@ -63,7 +63,7 @@ def parse_args(argv=None):
                     help="switch TRELLIS.2's low-VRAM mode off (its own low_vram=False): faster on a large GPU, same "
                          "latents; needs the memory for all models at once")
     ap.add_argument("--trellis2-src", default=None,
-                    help="TRELLIS.2 checkout at the pinned commit (default: $FASTPIXAL3D_TRELLIS2_SRC or "
+                    help="TRELLIS.2 checkout at the pinned commit (default: $SPRINT3D_TRELLIS2_SRC or "
                          "third_party/TRELLIS.2)")
     ap.add_argument("--trellis2-weights", default=None,
                     help="TRELLIS.2-4B: local directory or Hugging Face id (default: microsoft/TRELLIS.2-4B)")

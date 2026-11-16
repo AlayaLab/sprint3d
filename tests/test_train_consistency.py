@@ -12,9 +12,9 @@ import math
 import pytest
 import torch
 
-from fastpixal3d.training import consistency as CD
-from fastpixal3d.training import objective as O
-from fastpixal3d.training import student as ST
+from sprint3d.training import consistency as CD
+from sprint3d.training import objective as O
+from sprint3d.training import student as ST
 from train_tiny_models import Sparse, TinyShapeFlow, shape_objects
 
 RUN_SEED = 20260716

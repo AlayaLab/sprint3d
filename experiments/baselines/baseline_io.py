@@ -50,7 +50,7 @@ OUTPUT = "model.glb"
 
 
 def add_package_to_path() -> None:
-    """Make ``fastpixal3d`` (src/) importable without installing the package."""
+    """Make ``sprint3d`` (src/) importable without installing the package."""
     src = str(REPO / "src")
     if src not in sys.path:
         sys.path.insert(0, src)
@@ -423,7 +423,7 @@ def rotated(methods: Sequence[Method], index: int, rotate: bool) -> List[Method]
 def run_methods(methods: Sequence[Method], args, env: Dict[str, Optional[str]], rotate: bool = True) -> int:
     """Load ``methods`` once, run the warm-up requests, then every input of the list with every method."""
     add_package_to_path()
-    from fastpixal3d.runtime.environment import environment_record, machine_record, start_sampler
+    from sprint3d.runtime.environment import environment_record, machine_record, start_sampler
 
     machine_at_start = machine_record()
     rows, list_path = inputs_from_args(args)

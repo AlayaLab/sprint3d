@@ -7,10 +7,10 @@ same class names) cannot be loaded together, and the stock ``cumesh`` package is
 needed by other dependencies (o-voxel, Pixal3D). This script therefore renames,
 purely textually and before the patches are applied:
 
-  CuMesh  -> python package ``<alias>`` (default ``fastpixal3d_cumesh``),
+  CuMesh  -> python package ``<alias>`` (default ``sprint3d_cumesh``),
              C++ namespaces ``cumesh`` -> ``<alias>_ns`` and
              ``cumesh_xatlas`` -> ``<alias>_xatlas_ns``.
-  cubvh   -> python package ``<alias>`` (default ``fastpixal3d_cubvh``),
+  cubvh   -> python package ``<alias>`` (default ``sprint3d_cubvh``),
              extension module ``_cubvh`` -> ``_<alias>``,
              C++ namespace ``cumesh`` -> ``<alias>_ns``.
 
@@ -110,7 +110,7 @@ def main(argv=None) -> int:
     ap.add_argument("source_dir", type=Path)
     ap.add_argument("--alias", default=None)
     args = ap.parse_args(argv)
-    alias = args.alias or f"fastpixal3d_{args.project}"
+    alias = args.alias or f"sprint3d_{args.project}"
     root = args.source_dir.resolve()
     fn = rename_cumesh if args.project == "cumesh" else rename_cubvh
     changed = fn(root, alias)

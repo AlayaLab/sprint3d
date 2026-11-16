@@ -13,7 +13,7 @@ A checkpoint is one ``torch.save`` of a dict::
     provenance               the settings of the run (rank, alpha, learning rate, grid, data, seed, ...)
 
 Names are ``backbone.model.blocks.<i>.<layer>.lora_{A,B}.weight``. The released weight files hold
-``ema["shadow"]`` unchanged; ``fastpixal3d.students.convert`` writes them from a checkpoint.
+``ema["shadow"]`` unchanged; ``sprint3d.students.convert`` writes them from a checkpoint.
 Files are written to a temporary name and renamed, so a checkpoint is either complete or absent.
 """
 from __future__ import annotations
@@ -76,16 +76,16 @@ def load(path: str | Path, trust: Optional[bool] = None) -> Dict[str, Any]:
     ``weights_only=True`` admits tensors and plain containers, which is all this project's
     checkpoints hold (parameters, EMA shadow, optimizer state, provenance strings). A file that
     holds other Python objects is unpickled in full only when ``trust`` is true or the environment
-    variable ``FASTPIXAL3D_TRUST_CHECKPOINT=1`` is set: full unpickling can execute code, so do that only for
+    variable ``SPRINT3D_TRUST_CHECKPOINT=1`` is set: full unpickling can execute code, so do that only for
     checkpoints you trust. PyTorch 2.6 or newer is required (CVE-2025-32434)."""
     if trust is None:
-        trust = os.environ.get("FASTPIXAL3D_TRUST_CHECKPOINT") == "1"
+        trust = os.environ.get("SPRINT3D_TRUST_CHECKPOINT") == "1"
     try:
         return torch.load(str(path), map_location="cpu", weights_only=True)
     except pickle.UnpicklingError as error:
         if not trust:
             raise RuntimeError(f"{path} holds objects other than tensors and plain containers; set "
-                               f"FASTPIXAL3D_TRUST_CHECKPOINT=1 to load it with full unpickling if you trust the file") from error
+                               f"SPRINT3D_TRUST_CHECKPOINT=1 to load it with full unpickling if you trust the file") from error
         return torch.load(str(path), map_location="cpu", weights_only=False)
 
 

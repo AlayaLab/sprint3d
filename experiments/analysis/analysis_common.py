@@ -146,7 +146,7 @@ def attribute(row: Mapping[str, Any]) -> Dict[str, float]:
         cp["bake"] = bake
         cp["export"] = _g(t, "export_s")
         cp["other"] = _g(t, "residual_s") + (_g(t, "to_glb_s") - accounted) + (window - longest)
-    else:  # Pixal3D's inference script (fastpixal3d.official)
+    else:  # Pixal3D's inference script (sprint3d.official)
         cp["image"] = _g(t, "preprocess_image_s") + _g(t, "camera_s")
         cp["structure"] = _g(t, "cond_ss_s") + _g(t, "sparse_structure_s")
         cp["coarse_shape"] = _g(t, "shape_coarse_s")

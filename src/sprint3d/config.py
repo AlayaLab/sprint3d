@@ -25,7 +25,7 @@ EXPORT = ExportSettings(decimation_target=1_000_000, texture_size=4096)
 
 @dataclass(frozen=True)
 class Levers:
-    """One boolean per lever (see :mod:`fastpixal3d.levers`); all on by default."""
+    """One boolean per lever (see :mod:`sprint3d.levers`); all on by default."""
 
     mesh_prep_worker_thread: bool = True
     fixed_bake_launch_config: bool = True

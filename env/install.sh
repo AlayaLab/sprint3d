@@ -5,14 +5,14 @@
 # usage: bash env/install.sh     (from a clone of this repository; needs conda, mamba or micromamba, git,
 #                                 a C++ compiler supported by CUDA 12.8 (gcc 11 to 14) and an NVIDIA driver for CUDA 12.8)
 # environment:
-#   ENV_NAME              name of the conda environment (default: fastpixal3d)
+#   ENV_NAME              name of the conda environment (default: sprint3d)
 #   ENV_PREFIX            or a directory for the environment (overrides ENV_NAME)
 #   CONDA                 conda, mamba or micromamba executable (default: the first one found on PATH)
 #   MAX_JOBS              parallel compile jobs (default: 4)
 #   TORCH_CUDA_ARCH_LIST  CUDA architectures to compile for (default: 9.0, Hopper)
 #   WORK_DIR              checkouts and build trees (default: build/env)
 #   SKIP_FA3=1            on GPUs other than Hopper (the package then uses FlashAttention-2: --fa2)
-# A step that has finished is skipped when the script is run again (stamps in <environment>/.fastpixal3d-install).
+# A step that has finished is skipped when the script is run again (stamps in <environment>/.sprint3d-install).
 set -euo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO=$(cd "$HERE/.." && pwd)
@@ -26,7 +26,7 @@ if [ -n "${PIP_CONSTRAINT:-}" ]; then log "ignoring PIP_CONSTRAINT=$PIP_CONSTRAI
 # 1. environment (Python 3.10, CUDA 12.8 compiler, pinned pip packages)
 CONDA=${CONDA:-$(command -v conda || command -v mamba || command -v micromamba || true)}
 [ -n "$CONDA" ] || { echo "install.sh: conda, mamba or micromamba is needed (or set CONDA)" >&2; exit 1; }
-if [ -n "${ENV_PREFIX:-}" ]; then ENV=(-p "$ENV_PREFIX"); else ENV=(-n "${ENV_NAME:-fastpixal3d}"); fi
+if [ -n "${ENV_PREFIX:-}" ]; then ENV=(-p "$ENV_PREFIX"); else ENV=(-n "${ENV_NAME:-sprint3d}"); fi
 env_prefix() { "$CONDA" run "${ENV[@]}" python -c "import sys; print(sys.prefix)" 2> /dev/null; }
 conda_frontend() { [ "$(basename "$CONDA")" = conda ]; }
 t0=$SECONDS
@@ -36,12 +36,12 @@ if [ -z "$PREFIX" ] || [ ! -d "$PREFIX/conda-meta" ]; then
   if conda_frontend; then "$CONDA" env create "${ENV[@]}" -f "$HERE/environment.yml"
   else "$CONDA" create -y "${ENV[@]}" -f "$HERE/environment.yml"; fi
   PREFIX=${ENV_PREFIX:-$(env_prefix)}
-elif [ ! -e "$PREFIX/.fastpixal3d-install/environment" ]; then
+elif [ ! -e "$PREFIX/.sprint3d-install/environment" ]; then
   log "completing the environment $PREFIX (its creation did not finish)"
   if conda_frontend; then "$CONDA" env update "${ENV[@]}" -f "$HERE/environment.yml"
   else "$CONDA" install -y "${ENV[@]}" -f "$HERE/environment.yml"; fi
 fi
-STAMPS=$PREFIX/.fastpixal3d-install
+STAMPS=$PREFIX/.sprint3d-install
 if [ ! -e "$STAMPS/environment" ]; then
   mkdir -p "$STAMPS"; echo "$((SECONDS - t0))" > "$STAMPS/environment"
   log "environment: done in $((SECONDS - t0)) s"
@@ -102,13 +102,13 @@ step native env PYTHON="$PY" WORK_DIR="$WORK_DIR/native" bash "$REPO/native/buil
 
 # 5. Pixal3D source (unmodified, pinned) and this package with its test dependencies
 git -C "$REPO" submodule update --init third_party/Pixal3D \
-  || log "third_party/Pixal3D: set FASTPIXAL3D_PIXAL3D_SRC to a checkout of TencentARC/Pixal3D @ 28efad66"
+  || log "third_party/Pixal3D: set SPRINT3D_PIXAL3D_SRC to a checkout of TencentARC/Pixal3D @ 28efad66"
 "$PY" -m pip install -e "$REPO[test]"
 
 "$PY" - <<'PYCHECK'
 import importlib
 for name in ("torch", "flex_gemm", "cumesh", "o_voxel", "nvdiffrast.torch", "moge", "utils3d", "flash_attn", "natten",
-             "fpng", "fastpixal3d_cumesh", "fastpixal3d_cubvh", "fastpixal3d"):
+             "fpng", "sprint3d_cumesh", "sprint3d_cubvh", "sprint3d"):
     importlib.import_module(name)
 import utils3d
 assert hasattr(utils3d.pt, "depth_map_to_point_map"), "utils3d without env/patches/utils3d-moge2-compat.patch"
@@ -119,4 +119,4 @@ except ImportError:
     fa3 = "FlashAttention-3 not installed (use --fa2)"
 print(f"[install] all imports ok; {fa3}")
 PYCHECK
-log "done: conda activate ${ENV_PREFIX:-${ENV_NAME:-fastpixal3d}}; see docs/INSTALL.md for the weights and a first run"
+log "done: conda activate ${ENV_PREFIX:-${ENV_NAME:-sprint3d}}; see docs/INSTALL.md for the weights and a first run"

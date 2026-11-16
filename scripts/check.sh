@@ -16,11 +16,11 @@
 #
 # environment:
 #   PYTHON                   interpreter (default: python)
-#   FASTPIXAL3D_WEIGHTS      weights directory of scripts/download_weights.py (default: weights/)
-#   FASTPIXAL3D_STUDENTS     student weights, a directory with students.json (default: <weights dir>/students)
-#   FASTPIXAL3D_PIXAL3D      Pixal3D weights, a local directory or a Hugging Face repo id
+#   SPRINT3D_WEIGHTS      weights directory of scripts/download_weights.py (default: weights/)
+#   SPRINT3D_STUDENTS     student weights, a directory with students.json (default: <weights dir>/students)
+#   SPRINT3D_PIXAL3D      Pixal3D weights, a local directory or a Hugging Face repo id
 #                            (default: <weights dir>/pixal3d if present, else the pinned Hugging Face revision)
-#   FASTPIXAL3D_PIXAL3D_SRC  Pixal3D source checkout (default: third_party/Pixal3D)
+#   SPRINT3D_PIXAL3D_SRC  Pixal3D source checkout (default: third_party/Pixal3D)
 #   CUDA_VISIBLE_DEVICES     selects the GPU of step 2
 #
 # The end-to-end time is that of one request after one untimed warm-up request; it is not the
@@ -42,7 +42,7 @@ while [ $# -gt 0 ]; do
     *) echo "unknown argument: $1 (see --help)" >&2; exit 2;;
   esac
 done
-OUT=${OUT:-$(mktemp -d "${TMPDIR:-/tmp}/fastpixal3d_check.XXXXXX")}
+OUT=${OUT:-$(mktemp -d "${TMPDIR:-/tmp}/sprint3d_check.XXXXXX")}
 mkdir -p "$OUT"
 cd "$REPO"
 
@@ -75,7 +75,7 @@ if [ "$SKIP_GPU" = 1 ]; then
 elif [ "${NGPU:-0}" = 0 ]; then
   SUMMARY_GPU="inference : skipped: no CUDA GPU visible to $PYTHON"
 else
-  SRC=${FASTPIXAL3D_PIXAL3D_SRC:-$REPO/third_party/Pixal3D}
+  SRC=${SPRINT3D_PIXAL3D_SRC:-$REPO/third_party/Pixal3D}
   IMAGE=${IMAGE:-$SRC/assets/images/4_img.png}
   if [ ! -f "$IMAGE" ]; then
     SUMMARY_GPU="inference : FAILED: input image not found: $IMAGE (pass --image, or initialise third_party/Pixal3D)"
@@ -164,7 +164,7 @@ fi
 
 # ---- summary ------------------------------------------------------------------------------------------------------------
 echo
-echo "== fastpixal3d check =="
+echo "== sprint3d check =="
 echo "tests     : $TESTS_LINE"
 echo "$SUMMARY_GPU"
 if [ "$TESTS_OK" = 1 ] && [ "$GPU_OK" = 1 ]; then

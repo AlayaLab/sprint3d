@@ -21,8 +21,8 @@ if str(REPO / "scripts") not in sys.path:
 
 from safetensors.torch import load_file  # noqa: E402
 
-from fastpixal3d.students import convert as C  # noqa: E402
-from fastpixal3d.students import load as L  # noqa: E402
+from sprint3d.students import convert as C  # noqa: E402
+from sprint3d.students import load as L  # noqa: E402
 import verify_weights as vw  # noqa: E402
 
 TARGETS = ("self_attn.to_qkv", "cross_attn.proj_linear", "mlp.mlp.0")

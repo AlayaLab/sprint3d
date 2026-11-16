@@ -59,7 +59,7 @@ def test_compare_on_records(pc, tmp_path):
 
 
 def test_camera_record():
-    from fastpixal3d.pipeline import camera_record
+    from sprint3d.pipeline import camera_record
 
     result = {"stats": {"camera": {"camera_angle_x": 0.5, "distance": 2.0, "mesh_scale": 1.0}, "prepared_size": [518, 518]}}
     record = camera_record(result, "obj_v00", "in.png")

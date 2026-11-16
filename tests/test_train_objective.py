@@ -12,9 +12,9 @@ import random
 import pytest
 import torch
 
-from fastpixal3d.training import objective as O
-from fastpixal3d.training import schedule as S
-from fastpixal3d.training import student as ST
+from sprint3d.training import objective as O
+from sprint3d.training import schedule as S
+from sprint3d.training import student as ST
 from train_tiny_models import Sparse, TinyDenseFlow, TinySparseFlow, structure_batches, texture_batches
 
 STRUCTURE = {

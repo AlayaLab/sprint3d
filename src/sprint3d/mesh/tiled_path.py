@@ -2,7 +2,7 @@
 
 Before ``gpu_chart_segmentation``, the export path built its UV atlas in two halves:
 
-GPU half (part of the mesh GPU phase, :func:`fastpixal3d.mesh.bake.geometry_gpu_phase`)
+GPU half (part of the mesh GPU phase, :func:`sprint3d.mesh.bake.geometry_gpu_phase`)
     after simplification, CuMesh clusters the faces into charts on the GPU
     (:func:`compute_charts`: cone half-angle 90 degrees, no refinement, one global
     iteration) and the chart data are copied to host memory.
@@ -14,16 +14,16 @@ CPU half (:func:`uv_phase`, on a worker thread while the texture is sampled)
     1/4 of the texture size, 4 px padding) on a 16-thread pool, and the group atlases are
     placed as the tiles of a 4 x 4 grid.
 
-The texture bake (:func:`fastpixal3d.mesh.bake.bake_and_finalize`, BVH reprojection to the
+The texture bake (:func:`sprint3d.mesh.bake.bake_and_finalize`, BVH reprojection to the
 pre-remesh surface, trilinear volume sampling, GPU pull-push fill of the gutter) is the same
 as in the deployed configuration.
 
 Levers that act on this path only:
 
 * ``per_tile_single_thread_unwrap``: the xatlas ``Atlas`` of each tile runs without its own
-  internal thread pool (:func:`single_thread_xatlas`, legacy build ``fastpixal3d_xatlas_single``).
+  internal thread pool (:func:`single_thread_xatlas`, legacy build ``sprint3d_xatlas_single``).
 * ``pinned_bvh_transfers``: the host-built BVH is uploaded through pinned memory in chunks
-  (legacy build ``fastpixal3d_bvh_openmp_pinned``), and the split and gather steps of
+  (legacy build ``sprint3d_bvh_openmp_pinned``), and the split and gather steps of
   :func:`uv_phase` compute the chart areas once and gather all tiles with one index
   (``fast_split_gather``; same decisions, same output).
 
@@ -57,11 +57,11 @@ FAST_CHART_KWARGS = dict(sync_free=True, max_rounds=4096, sync_every=4, compact_
                          skip_collapse_cone_writeback=True, fuse_round_kernels=True)
 
 HOST_BVH_MODULES = {
-    "openmp": "fastpixal3d_bvh_openmp",                 # OpenMP-parallel host build
-    "openmp_nogil": "fastpixal3d_bvh_openmp_nogil",     # + GIL released during build and queries
-    "openmp_pinned": "fastpixal3d_bvh_openmp_pinned",   # + pinned, chunked host-to-device copies
+    "openmp": "sprint3d_bvh_openmp",                 # OpenMP-parallel host build
+    "openmp_nogil": "sprint3d_bvh_openmp_nogil",     # + GIL released during build and queries
+    "openmp_pinned": "sprint3d_bvh_openmp_pinned",   # + pinned, chunked host-to-device copies
 }
-XATLAS_SINGLE_MODULE = "fastpixal3d_xatlas_single"
+XATLAS_SINGLE_MODULE = "sprint3d_xatlas_single"
 
 
 # ---------------------------------------------------------------------------
@@ -85,7 +85,7 @@ def _import_legacy(module: str, what: str):
 
 
 def bvh_class(levers):
-    """BVH class of the tiled path for a :class:`fastpixal3d.config.Levers`."""
+    """BVH class of the tiled path for a :class:`sprint3d.config.Levers`."""
     if levers.gpu_bvh_build:
         from .bvh import bvh_class as deployed
 
@@ -263,9 +263,9 @@ def uv_phase(gpu_ctx: Dict[str, Any], timings: Dict[str, Any], *, fast_split_gat
              uv_workers: int = UV_WORKERS, uv_concurrency: Optional[int] = UV_CONCURRENCY, padding: int = UV_PADDING,
              atlas_factory=None) -> Dict[str, Any]:
     """CPU half of the tiled path (host tensors only). ``gpu_ctx`` is the output of
-    :func:`fastpixal3d.mesh.bake.geometry_gpu_phase` with ``gpu_charts=False``. Returns
+    :func:`sprint3d.mesh.bake.geometry_gpu_phase` with ``gpu_charts=False``. Returns
     out_vertices / out_faces / out_uvs / out_vmaps (host tensors) for
-    :func:`fastpixal3d.mesh.bake.geometry_finish`; the step times go to ``timings["uv"]``."""
+    :func:`sprint3d.mesh.bake.geometry_finish`; the step times go to ``timings["uv"]``."""
     if atlas_factory is None:
         from cumesh.xatlas import Atlas as atlas_factory  # resolved per call (see single_thread_xatlas)
     t0 = time.perf_counter()

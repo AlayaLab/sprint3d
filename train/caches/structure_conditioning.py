@@ -11,7 +11,7 @@ For each view ``<key>.viewNN`` of the dataset's object list:
              (the 10k renders are 1024 x 1024; the 5k renders are 512 x 512 and are used as they
              are), composited on black (``rgb * alpha``)
     camera   the render's own camera: field of view and distance from transforms.json, mesh scale
-             recomputed from mesh_dumps/<sha256>.pickle (fastpixal3d.training.records.true_camera)
+             recomputed from mesh_dumps/<sha256>.pickle (sprint3d.training.records.true_camera)
     cond     Pixal3D's ``get_proj_cond_ss([image], camera)``: global [5, 1024] and projected
              [4096, 1024] DINOv3 features, float32, computed with deterministic algorithms and
              PyTorch's own TF32 switches off (the numeric profile the caches were built with)
@@ -31,7 +31,7 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO / "src") not in sys.path:
     sys.path.insert(0, str(REPO / "src"))
 
-from fastpixal3d.training import cachework as W  # noqa: E402
+from sprint3d.training import cachework as W  # noqa: E402
 
 SCHEMA = ("structure_conditioning", 1)
 IMAGE_RECIPE = "RGBA render -> 512x512 (PIL Lanczos when larger) -> rgb*alpha on black, uint8"
@@ -42,7 +42,7 @@ CAMERA_SOURCE = ("transforms.json: camera_angle_x, distance = |c2w[:3,3]|; mesh_
 def main(argv=None) -> int:
     args = W.parse_args(__doc__.split("\n\n")[0], argv)
     cfg = W.load(args)
-    from fastpixal3d.training.environment import (configure_process, deterministic_torch, load_pipeline,
+    from sprint3d.training.environment import (configure_process, deterministic_torch, load_pipeline,
                                                   toolkit_utils, weight_paths)
 
     configure_process(threads=cfg["runtime"]["threads"], tf32_override=cfg["runtime"]["tf32_override"],
@@ -55,7 +55,7 @@ def main(argv=None) -> int:
         return 0
     import torch
 
-    from fastpixal3d.training.records import (composite_on_black, concatenate_mesh_dump, resize_rgba, sha256_bytes,
+    from sprint3d.training.records import (composite_on_black, concatenate_mesh_dump, resize_rgba, sha256_bytes,
                                               true_camera)
 
     weights = weight_paths(cfg["pixal3d"]["model"], cfg["pixal3d"]["source"])

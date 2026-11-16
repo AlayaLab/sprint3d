@@ -3,7 +3,7 @@
 Each function runs one of Pixal3D's samplers (``pipeline.<stage>_sampler.sample``) for 12 Euler steps
 with ``rescale_t = 3`` and returns the sampler's result (``.samples`` and ``.pred_x_t``, the states
 after each step: ``pred_x_t[s - 1]`` is the state at grid index ``s``). The initial noise is drawn on
-the CPU from a dedicated generator (:mod:`fastpixal3d.training.schedule`); everything stays in the
+the CPU from a dedicated generator (:mod:`sprint3d.training.schedule`); everything stays in the
 flows' normalised latent spaces.
 """
 from __future__ import annotations

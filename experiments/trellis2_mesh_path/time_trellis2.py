@@ -54,7 +54,7 @@ def parser() -> argparse.ArgumentParser:
                     help="mesh_path_fa3: use FlashAttention-2 for its two flows (non-Hopper GPUs; the arm then "
                          "equals mesh_path)")
     ap.add_argument("--trellis2-src", default=None,
-                    help="TRELLIS.2 checkout at commit 75fbf018 (default: $FASTPIXAL3D_TRELLIS2_SRC or "
+                    help="TRELLIS.2 checkout at commit 75fbf018 (default: $SPRINT3D_TRELLIS2_SRC or "
                          "third_party/TRELLIS.2)")
     ap.add_argument("--trellis2-weights", default=WEIGHTS,
                     help="TRELLIS.2-4B: local directory or Hugging Face id (default: microsoft/TRELLIS.2-4B)")

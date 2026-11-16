@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from fastpixal3d import auxiliary
-from fastpixal3d.weights import WeightPaths
+from sprint3d import auxiliary
+from sprint3d.weights import WeightPaths
 
 
 def _source(name, files):
@@ -55,9 +55,9 @@ def test_weight_paths_default_to_the_weights_directory(tmp_path, monkeypatch):
 
 
 def test_weights_directory_from_environment(monkeypatch, tmp_path):
-    monkeypatch.setenv("FASTPIXAL3D_WEIGHTS", str(tmp_path))
+    monkeypatch.setenv("SPRINT3D_WEIGHTS", str(tmp_path))
     assert WeightPaths.from_env().root_dir() == tmp_path
-    monkeypatch.delenv("FASTPIXAL3D_WEIGHTS")
+    monkeypatch.delenv("SPRINT3D_WEIGHTS")
     assert WeightPaths.from_env().root_dir().name == "weights"
 
 

@@ -9,14 +9,14 @@ import torch
 
 pytest.importorskip("safetensors")
 
-from fastpixal3d.students import convert as CV  # noqa: E402
-from fastpixal3d.students import load as LD  # noqa: E402
-from fastpixal3d.training import checkpoint as CK  # noqa: E402
-from fastpixal3d.training import config as C  # noqa: E402
-from fastpixal3d.training import consistency as CD  # noqa: E402
-from fastpixal3d.training import loop  # noqa: E402
-from fastpixal3d.training import student as ST  # noqa: E402
-from fastpixal3d.training.objective import MicroBatch  # noqa: E402
+from sprint3d.students import convert as CV  # noqa: E402
+from sprint3d.students import load as LD  # noqa: E402
+from sprint3d.training import checkpoint as CK  # noqa: E402
+from sprint3d.training import config as C  # noqa: E402
+from sprint3d.training import consistency as CD  # noqa: E402
+from sprint3d.training import loop  # noqa: E402
+from sprint3d.training import student as ST  # noqa: E402
+from sprint3d.training.objective import MicroBatch  # noqa: E402
 from train_tiny_models import Sparse, TinyDenseFlow, TinyShapeFlow, TinySparseFlow, shape_objects  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
@@ -38,7 +38,7 @@ def _run(kind, out_dir, updates, resume="none"):
     run = loop.Run(cfg=cfg, device=torch.device("cpu"), rank=0, world_size=1, local_rank=0, model_dir=Path("."),
                    weights=None)
     s = cfg["schedule"]
-    from fastpixal3d.training.schedule import segment_pairs, teacher_t_grid
+    from sprint3d.training.schedule import segment_pairs, teacher_t_grid
 
     run.grid, run.pairs = teacher_t_grid(s["teacher_steps"], s["rescale_t"]), segment_pairs(s["grid_indices"])
     run.pool = [f"obj{i}.view00" for i in range(5)]

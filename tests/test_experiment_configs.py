@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from fastpixal3d import config as C
-from fastpixal3d import levers as L
+from sprint3d import config as C
+from sprint3d import levers as L
 
 CONFIGS = Path(__file__).resolve().parents[1] / "experiments" / "configs"
 SETS = ("cumulative", "ablations", "same_step_teacher")

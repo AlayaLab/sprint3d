@@ -1,14 +1,14 @@
-diff --git a/fastpixal3d_cumesh/cumesh.py b/fastpixal3d_cumesh/cumesh.py
+diff --git a/sprint3d_cumesh/cumesh.py b/sprint3d_cumesh/cumesh.py
 index c695324..a9b3500 100644
---- a/fastpixal3d_cumesh/cumesh.py
-+++ b/fastpixal3d_cumesh/cumesh.py
+--- a/sprint3d_cumesh/cumesh.py
++++ b/sprint3d_cumesh/cumesh.py
 @@ -52,6 +52,18 @@ class CuMesh:
      def num_boundary_loops(self) -> int:
          return self.cu_mesh.num_boundary_loops()
  
 +    @property
 +    def deterministic(self) -> bool:
-+        """fastpixal3d_cumesh: opt-in deterministic mode (sorted vertex-face lists,
++        """sprint3d_cumesh: opt-in deterministic mode (sorted vertex-face lists,
 +        order-fixed chart length/perimeter sums) for BOTH the original and the
 +        sync-free paths. Default False = pristine (not run-to-run repeatable)
 +        behaviour. Set before init()/any computation."""
@@ -49,22 +49,22 @@ index c695324..a9b3500 100644
 +                the wasted no-op rounds by sync_every-1 at the cost of one
 +                host sync per sync_every rounds); 0 = never poll, run exactly
 +                max_rounds rounds.
-+            compact_edge_bits: sync_free only (fastpixal3d_cumesh) -- pack the
++            compact_edge_bits: sync_free only (sprint3d_cumesh) -- pack the
 +                per-round edge sort key into 2*ceil(log2(V+1)) bits instead
 +                of the fixed 64, cutting cub::DeviceRadixSort's pass count.
 +                Same sort order / same selection as the default (False).
-+            ratio_thresh: sync_free only (fastpixal3d_cumesh) -- the "<ratio_thresh
++            ratio_thresh: sync_free only (sprint3d_cumesh) -- the "<ratio_thresh
 +                removed this round -> escalate threshold" cutoff (default
 +                1e-2, matching sync_free=False's hardcoded
 +                value).
-+            escalation_factor: sync_free only (fastpixal3d_cumesh) -- the
++            escalation_factor: sync_free only (sprint3d_cumesh) -- the
 +                threshold multiplier applied when ratio_thresh fires
 +                (default 10.0, matching sync_free=False's
 +                hardcoded value).
-+            fuse_round_kernels: sync_free only (fastpixal3d_cumesh) -- merge the
++            fuse_round_kernels: sync_free only (sprint3d_cumesh) -- merge the
 +                per-round count-update and decision kernels into one launch
 +                (pure launch-count reduction, does not change any value).
-+            use_cuda_graph: sync_free only (fastpixal3d_cumesh) -- capture one
++            use_cuda_graph: sync_free only (sprint3d_cumesh) -- capture one
 +                round's kernel sequence into a CUDA graph and replay it via
 +                cudaGraphLaunch instead of issuing every kernel launch from
 +                the host each round; falls back to the normal loop if
@@ -180,16 +180,16 @@ index c695324..a9b3500 100644
 +            fallback_on_cap: sync_free only -- if a cap is hit before
 +                convergence (a RuntimeError from the C++ side), warn and rerun
 +                with the original compute_charts() instead of raising.
-+            compact_chart_bits: sync_free only (fastpixal3d_cumesh) -- pack the
++            compact_chart_bits: sync_free only (sprint3d_cumesh) -- pack the
 +                per-round chart_adj sort key into 2*ceil(log2(C+1)) bits
 +                instead of the fixed 64 (disabled whenever
 +                CuMesh.deterministic is set); also narrows the two plain-int
 +                sorts unconditionally. Same selection as the default (False).
-+            skip_collapse_cone_writeback: sync_free only (fastpixal3d_cumesh) --
++            skip_collapse_cone_writeback: sync_free only (sprint3d_cumesh) --
 +                skip the per-collapse chart-cone merge computation, which is
 +                always overwritten before being read (see src/atlas_fast.cu
 +                header "CO2") -- does not change any computed value.
-+            fuse_round_kernels: sync_free only (fastpixal3d_cumesh) -- merge two
++            fuse_round_kernels: sync_free only (sprint3d_cumesh) -- merge two
 +                independent same-round kernel pairs (disjoint arrays) into
 +                one launch each -- pure launch-count reduction.
 +        """
@@ -280,7 +280,7 @@ index 4c12e58..f80e8b0 100644
  }
  
  
-+// fastpixal3d_cumesh DETERMINISTIC MODE variant of get_chart_connectivity (used
++// sprint3d_cumesh DETERMINISTIC MODE variant of get_chart_connectivity (used
 +// when mesh.deterministic is set; see atlas_det.cuh for what D1-D3 replace).
 +// Host-synced exactly like the original; shares its kernels with the
 +// sync-free path (atlas_fast.cu) so both compute bit-identical values.
@@ -460,7 +460,7 @@ index 4c12e58..f80e8b0 100644
      for (int i = 0; i < global_iterations; i++) {
 +        this->last_charts_rounds.push_back(0);
          while (true) {
-+            this->last_charts_rounds.back() += 1;  // fastpixal3d_cumesh instrumentation (no effect on results)
++            this->last_charts_rounds.back() += 1;  // sprint3d_cumesh instrumentation (no effect on results)
              h_end_flag = 1;
              CUDA_CHECK(cudaMemcpyAsync(cu_end_flag, &h_end_flag, sizeof(int), cudaMemcpyHostToDevice, stream));
              CUDA_CHECK(cudaStreamSynchronize(stream));
@@ -506,7 +506,7 @@ index 0000000..c459617
 +#include <climits>
 +
 +
-+namespace fastpixal3d_cumesh_ns {
++namespace sprint3d_cumesh_ns {
 +
 +
 +static __global__ void det_run_flags_kernel(const uint64_t* sorted_keys, const int M, int* flags) {
@@ -580,14 +580,14 @@ index 0000000..c459617
 +}
 +
 +
-+} // namespace fastpixal3d_cumesh_ns
++} // namespace sprint3d_cumesh_ns
 diff --git a/src/atlas_fast.cu b/src/atlas_fast.cu
 new file mode 100644
 index 0000000..79a9149
 --- /dev/null
 +++ b/src/atlas_fast.cu
 @@ -0,0 +1,1540 @@
-+// atlas_fast.cu -- sync-free variant of CuMesh::compute_charts (fastpixal3d_cumesh).
++// atlas_fast.cu -- sync-free variant of CuMesh::compute_charts (sprint3d_cumesh).
 +//
 +// This file is NEW code (not a rename of upstream atlas.cu). It implements
 +// CuMesh::compute_charts_sync_free(), which runs the same algorithm as
@@ -731,7 +731,7 @@ index 0000000..79a9149
 +#include <limits>
 +
 +
-+namespace fastpixal3d_cumesh_ns {
++namespace sprint3d_cumesh_ns {
 +
 +// defined (non-static) in atlas.cu
 +void construct_chart_mesh(CuMesh& mesh, cudaStream_t stream);
@@ -2126,7 +2126,7 @@ index 0000000..79a9149
 +}
 +
 +
-+} // namespace fastpixal3d_cumesh_ns
++} // namespace sprint3d_cumesh_ns
 diff --git a/src/connectivity.cu b/src/connectivity.cu
 index b47e05b..5aa8fce 100644
 --- a/src/connectivity.cu
@@ -2136,7 +2136,7 @@ index b47e05b..5aa8fce 100644
      );
      CUDA_CHECK(cudaGetLastError());
 +    if (this->deterministic) {
-+        // fastpixal3d_cumesh deterministic mode: fix the atomic (hardware-ordered)
++        // sprint3d_cumesh deterministic mode: fix the atomic (hardware-ordered)
 +        // order of each vertex's face list. Consumers whose float sums or
 +        // tie-breaks depend on this order: get_qem_kernel / the skinny term
 +        // (simplify), get_edge_face_adjacency_kernel -> edge2face ->
@@ -2156,12 +2156,12 @@ index 7d18a09..38bee08 100644
      Buffer<char> temp_storage;
      Buffer<char> cub_temp_storage;
  
-+    // Opt-in deterministic mode (fastpixal3d_cumesh): sort every vertex's face list
++    // Opt-in deterministic mode (sprint3d_cumesh): sort every vertex's face list
 +    // after building it (get_vertex_face_adjacency) and use order-fixed
 +    // chart-length/perimeter sums in get_chart_connectivity -- see
 +    // src/atlas_det.cuh. Default false keeps the original behaviour bit for bit.
 +    bool deterministic = false;
-+    // fastpixal3d_cumesh instrumentation of the ORIGINAL compute_charts(): number of
++    // sprint3d_cumesh instrumentation of the ORIGINAL compute_charts(): number of
 +    // collapse-loop rounds per global iteration of the last call (read-only
 +    // from Python as CuMesh.last_charts_rounds; no effect on results).
 +    std::vector<int> last_charts_rounds;
@@ -2180,7 +2180,7 @@ index 7d18a09..38bee08 100644
 +     * polls the device done flag every sync_every rounds and stops early.
 +     * Refreshes vertices/faces, destroys all connectivity caches.
 +     *
-+     * fastpixal3d_cumesh additions (all default to the plain behaviour;
++     * sprint3d_cumesh additions (all default to the plain behaviour;
 +     * see the src/simplify_fast.cu header for what each changes):
 +     * @param compact_edge_bits if true, pack the per-round (min,max) edge
 +     *        sort key into 2*ceil(log2(V0+1)) bits instead of the fixed 64
@@ -2223,7 +2223,7 @@ index 7d18a09..38bee08 100644
 +     * @return per global iteration: {collapse_rounds, collapse_converged,
 +     *         union_find_passes, union_find_converged}, flattened.
 +     */
-+    // fastpixal3d_cumesh additions (default to the plain behaviour; see
++    // sprint3d_cumesh additions (default to the plain behaviour; see
 +    // src/atlas_fast.cu's own header comment "CO1"-"CO3"):
 +    // @param compact_chart_bits pack the per-round chart_adj sort key into
 +    //        2*ceil(log2(C0+1)) bits instead of the fixed 64 (disabled
@@ -2269,120 +2269,120 @@ index 5bc8d16..6c914a5 100644
  
  PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
 -    // Hash functions
--    m.def("hashmap_insert_cuda", &fastpixal3d_cumesh_ns::hashmap_insert_cuda);
--    m.def("hashmap_lookup_cuda", &fastpixal3d_cumesh_ns::hashmap_lookup_cuda);
--    m.def("hashmap_insert_3d_cuda", &fastpixal3d_cumesh_ns::hashmap_insert_3d_cuda);
--    m.def("hashmap_lookup_3d_cuda", &fastpixal3d_cumesh_ns::hashmap_lookup_3d_cuda);
--    m.def("hashmap_insert_3d_idx_as_val_cuda", &fastpixal3d_cumesh_ns::hashmap_insert_3d_idx_as_val_cuda);
+-    m.def("hashmap_insert_cuda", &sprint3d_cumesh_ns::hashmap_insert_cuda);
+-    m.def("hashmap_lookup_cuda", &sprint3d_cumesh_ns::hashmap_lookup_cuda);
+-    m.def("hashmap_insert_3d_cuda", &sprint3d_cumesh_ns::hashmap_insert_3d_cuda);
+-    m.def("hashmap_lookup_3d_cuda", &sprint3d_cumesh_ns::hashmap_lookup_3d_cuda);
+-    m.def("hashmap_insert_3d_idx_as_val_cuda", &sprint3d_cumesh_ns::hashmap_insert_3d_idx_as_val_cuda);
 +    // Hash functions -- CUDA kernel launches on tensor args only, no Python
 +    // objects touched anywhere in the implementation; safe to release the
 +    // GIL for the whole call.
-+    m.def("hashmap_insert_cuda", &fastpixal3d_cumesh_ns::hashmap_insert_cuda, py::call_guard<py::gil_scoped_release>());
-+    m.def("hashmap_lookup_cuda", &fastpixal3d_cumesh_ns::hashmap_lookup_cuda, py::call_guard<py::gil_scoped_release>());
-+    m.def("hashmap_insert_3d_cuda", &fastpixal3d_cumesh_ns::hashmap_insert_3d_cuda, py::call_guard<py::gil_scoped_release>());
-+    m.def("hashmap_lookup_3d_cuda", &fastpixal3d_cumesh_ns::hashmap_lookup_3d_cuda, py::call_guard<py::gil_scoped_release>());
-+    m.def("hashmap_insert_3d_idx_as_val_cuda", &fastpixal3d_cumesh_ns::hashmap_insert_3d_idx_as_val_cuda, py::call_guard<py::gil_scoped_release>());
++    m.def("hashmap_insert_cuda", &sprint3d_cumesh_ns::hashmap_insert_cuda, py::call_guard<py::gil_scoped_release>());
++    m.def("hashmap_lookup_cuda", &sprint3d_cumesh_ns::hashmap_lookup_cuda, py::call_guard<py::gil_scoped_release>());
++    m.def("hashmap_insert_3d_cuda", &sprint3d_cumesh_ns::hashmap_insert_3d_cuda, py::call_guard<py::gil_scoped_release>());
++    m.def("hashmap_lookup_3d_cuda", &sprint3d_cumesh_ns::hashmap_lookup_3d_cuda, py::call_guard<py::gil_scoped_release>());
++    m.def("hashmap_insert_3d_idx_as_val_cuda", &sprint3d_cumesh_ns::hashmap_insert_3d_idx_as_val_cuda, py::call_guard<py::gil_scoped_release>());
  
      /* CUMESH */
-     py::class_<fastpixal3d_cumesh_ns::CuMesh>(m, "CuMesh")
+     py::class_<sprint3d_cumesh_ns::CuMesh>(m, "CuMesh")
 @@ -23,46 +26,55 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
-         .def("num_boundary_conneted_components", &fastpixal3d_cumesh_ns::CuMesh::num_boundary_conneted_components)
-         .def("num_boundary_loops", &fastpixal3d_cumesh_ns::CuMesh::num_boundary_loops)
-         .def("clear_cache", &fastpixal3d_cumesh_ns::CuMesh::clear_cache)
--        .def("init", &fastpixal3d_cumesh_ns::CuMesh::init)
--        .def("read", &fastpixal3d_cumesh_ns::CuMesh::read)
--        .def("read_face_normals", &fastpixal3d_cumesh_ns::CuMesh::read_face_normals)
--        .def("read_vertex_normals", &fastpixal3d_cumesh_ns::CuMesh::read_vertex_normals)
--        .def("read_edges", &fastpixal3d_cumesh_ns::CuMesh::read_edges)
--        .def("read_boundaries", &fastpixal3d_cumesh_ns::CuMesh::read_boundaries)
--        .def("read_manifold_face_adjacency", &fastpixal3d_cumesh_ns::CuMesh::read_manifold_face_adjacency)
--        .def("read_manifold_boundary_adjacency", &fastpixal3d_cumesh_ns::CuMesh::read_manifold_boundary_adjacency)
--        .def("read_connected_components", &fastpixal3d_cumesh_ns::CuMesh::read_connected_components)
--        .def("read_boundary_connected_components", &fastpixal3d_cumesh_ns::CuMesh::read_boundary_connected_components)
--        .def("read_boundary_loops", &fastpixal3d_cumesh_ns::CuMesh::read_boundary_loops)
--        .def("read_all_cache", &fastpixal3d_cumesh_ns::CuMesh::read_all_cache)
--        .def("compute_face_normals", &fastpixal3d_cumesh_ns::CuMesh::compute_face_normals)
--        .def("compute_vertex_normals", &fastpixal3d_cumesh_ns::CuMesh::compute_vertex_normals)
--        .def("get_vertex_face_adjacency", &fastpixal3d_cumesh_ns::CuMesh::get_vertex_face_adjacency)
--        .def("get_edges", &fastpixal3d_cumesh_ns::CuMesh::get_edges)
--        .def("get_edge_face_adjacency", &fastpixal3d_cumesh_ns::CuMesh::get_edge_face_adjacency)
--        .def("get_vertex_edge_adjacency", &fastpixal3d_cumesh_ns::CuMesh::get_vertex_edge_adjacency)
--        .def("get_boundary_info", &fastpixal3d_cumesh_ns::CuMesh::get_boundary_info)
--        .def("get_vertex_boundary_adjacency", &fastpixal3d_cumesh_ns::CuMesh::get_vertex_boundary_adjacency)
--        .def("get_vertex_is_manifold", &fastpixal3d_cumesh_ns::CuMesh::get_vertex_is_manifold)
--        .def("get_manifold_face_adjacency", &fastpixal3d_cumesh_ns::CuMesh::get_manifold_face_adjacency)
--        .def("get_manifold_boundary_adjacency", &fastpixal3d_cumesh_ns::CuMesh::get_manifold_boundary_adjacency)
--        .def("get_connected_components", &fastpixal3d_cumesh_ns::CuMesh::get_connected_components)
--        .def("get_boundary_connected_components", &fastpixal3d_cumesh_ns::CuMesh::get_boundary_connected_components)
--        .def("get_boundary_loops", &fastpixal3d_cumesh_ns::CuMesh::get_boundary_loops)
--        .def("remove_faces", &fastpixal3d_cumesh_ns::CuMesh::remove_faces)
--        .def("remove_unreferenced_vertices", &fastpixal3d_cumesh_ns::CuMesh::remove_unreferenced_vertices)
--        .def("remove_duplicate_faces", &fastpixal3d_cumesh_ns::CuMesh::remove_duplicate_faces)
--        .def("remove_degenerate_faces", &fastpixal3d_cumesh_ns::CuMesh::remove_degenerate_faces)
--        .def("fill_holes", &fastpixal3d_cumesh_ns::CuMesh::fill_holes)
--        .def("repair_non_manifold_edges", &fastpixal3d_cumesh_ns::CuMesh::repair_non_manifold_edges)
--        .def("remove_non_manifold_faces", &fastpixal3d_cumesh_ns::CuMesh::remove_non_manifold_faces)
--        .def("remove_small_connected_components", &fastpixal3d_cumesh_ns::CuMesh::remove_small_connected_components)
--        .def("unify_face_orientations", &fastpixal3d_cumesh_ns::CuMesh::unify_face_orientations)
--        .def("simplify_step", &fastpixal3d_cumesh_ns::CuMesh::simplify_step)
--        .def("compute_charts", &fastpixal3d_cumesh_ns::CuMesh::compute_charts)
--        .def("read_atlas_charts", &fastpixal3d_cumesh_ns::CuMesh::read_atlas_charts);
-+        .def_readwrite("deterministic", &fastpixal3d_cumesh_ns::CuMesh::deterministic)
-+        .def_readonly("last_charts_rounds", &fastpixal3d_cumesh_ns::CuMesh::last_charts_rounds)
+         .def("num_boundary_conneted_components", &sprint3d_cumesh_ns::CuMesh::num_boundary_conneted_components)
+         .def("num_boundary_loops", &sprint3d_cumesh_ns::CuMesh::num_boundary_loops)
+         .def("clear_cache", &sprint3d_cumesh_ns::CuMesh::clear_cache)
+-        .def("init", &sprint3d_cumesh_ns::CuMesh::init)
+-        .def("read", &sprint3d_cumesh_ns::CuMesh::read)
+-        .def("read_face_normals", &sprint3d_cumesh_ns::CuMesh::read_face_normals)
+-        .def("read_vertex_normals", &sprint3d_cumesh_ns::CuMesh::read_vertex_normals)
+-        .def("read_edges", &sprint3d_cumesh_ns::CuMesh::read_edges)
+-        .def("read_boundaries", &sprint3d_cumesh_ns::CuMesh::read_boundaries)
+-        .def("read_manifold_face_adjacency", &sprint3d_cumesh_ns::CuMesh::read_manifold_face_adjacency)
+-        .def("read_manifold_boundary_adjacency", &sprint3d_cumesh_ns::CuMesh::read_manifold_boundary_adjacency)
+-        .def("read_connected_components", &sprint3d_cumesh_ns::CuMesh::read_connected_components)
+-        .def("read_boundary_connected_components", &sprint3d_cumesh_ns::CuMesh::read_boundary_connected_components)
+-        .def("read_boundary_loops", &sprint3d_cumesh_ns::CuMesh::read_boundary_loops)
+-        .def("read_all_cache", &sprint3d_cumesh_ns::CuMesh::read_all_cache)
+-        .def("compute_face_normals", &sprint3d_cumesh_ns::CuMesh::compute_face_normals)
+-        .def("compute_vertex_normals", &sprint3d_cumesh_ns::CuMesh::compute_vertex_normals)
+-        .def("get_vertex_face_adjacency", &sprint3d_cumesh_ns::CuMesh::get_vertex_face_adjacency)
+-        .def("get_edges", &sprint3d_cumesh_ns::CuMesh::get_edges)
+-        .def("get_edge_face_adjacency", &sprint3d_cumesh_ns::CuMesh::get_edge_face_adjacency)
+-        .def("get_vertex_edge_adjacency", &sprint3d_cumesh_ns::CuMesh::get_vertex_edge_adjacency)
+-        .def("get_boundary_info", &sprint3d_cumesh_ns::CuMesh::get_boundary_info)
+-        .def("get_vertex_boundary_adjacency", &sprint3d_cumesh_ns::CuMesh::get_vertex_boundary_adjacency)
+-        .def("get_vertex_is_manifold", &sprint3d_cumesh_ns::CuMesh::get_vertex_is_manifold)
+-        .def("get_manifold_face_adjacency", &sprint3d_cumesh_ns::CuMesh::get_manifold_face_adjacency)
+-        .def("get_manifold_boundary_adjacency", &sprint3d_cumesh_ns::CuMesh::get_manifold_boundary_adjacency)
+-        .def("get_connected_components", &sprint3d_cumesh_ns::CuMesh::get_connected_components)
+-        .def("get_boundary_connected_components", &sprint3d_cumesh_ns::CuMesh::get_boundary_connected_components)
+-        .def("get_boundary_loops", &sprint3d_cumesh_ns::CuMesh::get_boundary_loops)
+-        .def("remove_faces", &sprint3d_cumesh_ns::CuMesh::remove_faces)
+-        .def("remove_unreferenced_vertices", &sprint3d_cumesh_ns::CuMesh::remove_unreferenced_vertices)
+-        .def("remove_duplicate_faces", &sprint3d_cumesh_ns::CuMesh::remove_duplicate_faces)
+-        .def("remove_degenerate_faces", &sprint3d_cumesh_ns::CuMesh::remove_degenerate_faces)
+-        .def("fill_holes", &sprint3d_cumesh_ns::CuMesh::fill_holes)
+-        .def("repair_non_manifold_edges", &sprint3d_cumesh_ns::CuMesh::repair_non_manifold_edges)
+-        .def("remove_non_manifold_faces", &sprint3d_cumesh_ns::CuMesh::remove_non_manifold_faces)
+-        .def("remove_small_connected_components", &sprint3d_cumesh_ns::CuMesh::remove_small_connected_components)
+-        .def("unify_face_orientations", &sprint3d_cumesh_ns::CuMesh::unify_face_orientations)
+-        .def("simplify_step", &sprint3d_cumesh_ns::CuMesh::simplify_step)
+-        .def("compute_charts", &sprint3d_cumesh_ns::CuMesh::compute_charts)
+-        .def("read_atlas_charts", &sprint3d_cumesh_ns::CuMesh::read_atlas_charts);
++        .def_readwrite("deterministic", &sprint3d_cumesh_ns::CuMesh::deterministic)
++        .def_readonly("last_charts_rounds", &sprint3d_cumesh_ns::CuMesh::last_charts_rounds)
 +        // Everything below launches CUDA kernels / CUB calls over
 +        // torch::Tensor-backed device buffers only; no Python objects are
 +        // touched (no "py::" token outside this file) -- safe to release the
 +        // GIL for the whole call (return values are converted after the
 +        // call_guard reacquires it).
-+        .def("init", &fastpixal3d_cumesh_ns::CuMesh::init, py::call_guard<py::gil_scoped_release>())
-+        .def("read", &fastpixal3d_cumesh_ns::CuMesh::read, py::call_guard<py::gil_scoped_release>())
-+        .def("read_face_normals", &fastpixal3d_cumesh_ns::CuMesh::read_face_normals, py::call_guard<py::gil_scoped_release>())
-+        .def("read_vertex_normals", &fastpixal3d_cumesh_ns::CuMesh::read_vertex_normals, py::call_guard<py::gil_scoped_release>())
-+        .def("read_edges", &fastpixal3d_cumesh_ns::CuMesh::read_edges, py::call_guard<py::gil_scoped_release>())
-+        .def("read_boundaries", &fastpixal3d_cumesh_ns::CuMesh::read_boundaries, py::call_guard<py::gil_scoped_release>())
-+        .def("read_manifold_face_adjacency", &fastpixal3d_cumesh_ns::CuMesh::read_manifold_face_adjacency, py::call_guard<py::gil_scoped_release>())
-+        .def("read_manifold_boundary_adjacency", &fastpixal3d_cumesh_ns::CuMesh::read_manifold_boundary_adjacency, py::call_guard<py::gil_scoped_release>())
-+        .def("read_connected_components", &fastpixal3d_cumesh_ns::CuMesh::read_connected_components, py::call_guard<py::gil_scoped_release>())
-+        .def("read_boundary_connected_components", &fastpixal3d_cumesh_ns::CuMesh::read_boundary_connected_components, py::call_guard<py::gil_scoped_release>())
-+        .def("read_boundary_loops", &fastpixal3d_cumesh_ns::CuMesh::read_boundary_loops, py::call_guard<py::gil_scoped_release>())
-+        .def("read_all_cache", &fastpixal3d_cumesh_ns::CuMesh::read_all_cache, py::call_guard<py::gil_scoped_release>())
-+        .def("compute_face_normals", &fastpixal3d_cumesh_ns::CuMesh::compute_face_normals, py::call_guard<py::gil_scoped_release>())
-+        .def("compute_face_areas", &fastpixal3d_cumesh_ns::CuMesh::compute_face_areas, py::call_guard<py::gil_scoped_release>())
-+        .def("compute_vertex_normals", &fastpixal3d_cumesh_ns::CuMesh::compute_vertex_normals, py::call_guard<py::gil_scoped_release>())
-+        .def("get_vertex_face_adjacency", &fastpixal3d_cumesh_ns::CuMesh::get_vertex_face_adjacency, py::call_guard<py::gil_scoped_release>())
-+        .def("get_edges", &fastpixal3d_cumesh_ns::CuMesh::get_edges, py::call_guard<py::gil_scoped_release>())
-+        .def("get_edge_face_adjacency", &fastpixal3d_cumesh_ns::CuMesh::get_edge_face_adjacency, py::call_guard<py::gil_scoped_release>())
-+        .def("get_vertex_edge_adjacency", &fastpixal3d_cumesh_ns::CuMesh::get_vertex_edge_adjacency, py::call_guard<py::gil_scoped_release>())
-+        .def("get_boundary_info", &fastpixal3d_cumesh_ns::CuMesh::get_boundary_info, py::call_guard<py::gil_scoped_release>())
-+        .def("get_vertex_boundary_adjacency", &fastpixal3d_cumesh_ns::CuMesh::get_vertex_boundary_adjacency, py::call_guard<py::gil_scoped_release>())
-+        .def("get_vertex_is_manifold", &fastpixal3d_cumesh_ns::CuMesh::get_vertex_is_manifold, py::call_guard<py::gil_scoped_release>())
-+        .def("get_manifold_face_adjacency", &fastpixal3d_cumesh_ns::CuMesh::get_manifold_face_adjacency, py::call_guard<py::gil_scoped_release>())
-+        .def("get_manifold_boundary_adjacency", &fastpixal3d_cumesh_ns::CuMesh::get_manifold_boundary_adjacency, py::call_guard<py::gil_scoped_release>())
-+        .def("get_connected_components", &fastpixal3d_cumesh_ns::CuMesh::get_connected_components, py::call_guard<py::gil_scoped_release>())
-+        .def("get_boundary_connected_components", &fastpixal3d_cumesh_ns::CuMesh::get_boundary_connected_components, py::call_guard<py::gil_scoped_release>())
-+        .def("get_boundary_loops", &fastpixal3d_cumesh_ns::CuMesh::get_boundary_loops, py::call_guard<py::gil_scoped_release>())
-+        .def("remove_faces", &fastpixal3d_cumesh_ns::CuMesh::remove_faces, py::call_guard<py::gil_scoped_release>())
-+        .def("remove_unreferenced_vertices", &fastpixal3d_cumesh_ns::CuMesh::remove_unreferenced_vertices, py::call_guard<py::gil_scoped_release>())
-+        .def("remove_duplicate_faces", &fastpixal3d_cumesh_ns::CuMesh::remove_duplicate_faces, py::call_guard<py::gil_scoped_release>())
-+        .def("remove_degenerate_faces", &fastpixal3d_cumesh_ns::CuMesh::remove_degenerate_faces, py::call_guard<py::gil_scoped_release>())
-+        .def("fill_holes", &fastpixal3d_cumesh_ns::CuMesh::fill_holes, py::call_guard<py::gil_scoped_release>())
-+        .def("repair_non_manifold_edges", &fastpixal3d_cumesh_ns::CuMesh::repair_non_manifold_edges, py::call_guard<py::gil_scoped_release>())
-+        .def("remove_non_manifold_faces", &fastpixal3d_cumesh_ns::CuMesh::remove_non_manifold_faces, py::call_guard<py::gil_scoped_release>())
-+        .def("remove_small_connected_components", &fastpixal3d_cumesh_ns::CuMesh::remove_small_connected_components, py::call_guard<py::gil_scoped_release>())
-+        .def("unify_face_orientations", &fastpixal3d_cumesh_ns::CuMesh::unify_face_orientations, py::call_guard<py::gil_scoped_release>())
-+        .def("simplify_step", &fastpixal3d_cumesh_ns::CuMesh::simplify_step, py::call_guard<py::gil_scoped_release>())
-+        .def("simplify_sync_free", &fastpixal3d_cumesh_ns::CuMesh::simplify_sync_free, py::call_guard<py::gil_scoped_release>())
-+        .def("compute_charts", &fastpixal3d_cumesh_ns::CuMesh::compute_charts, py::call_guard<py::gil_scoped_release>())
-+        .def("compute_charts_sync_free", &fastpixal3d_cumesh_ns::CuMesh::compute_charts_sync_free, py::call_guard<py::gil_scoped_release>())
-+        .def("read_atlas_charts", &fastpixal3d_cumesh_ns::CuMesh::read_atlas_charts, py::call_guard<py::gil_scoped_release>());
++        .def("init", &sprint3d_cumesh_ns::CuMesh::init, py::call_guard<py::gil_scoped_release>())
++        .def("read", &sprint3d_cumesh_ns::CuMesh::read, py::call_guard<py::gil_scoped_release>())
++        .def("read_face_normals", &sprint3d_cumesh_ns::CuMesh::read_face_normals, py::call_guard<py::gil_scoped_release>())
++        .def("read_vertex_normals", &sprint3d_cumesh_ns::CuMesh::read_vertex_normals, py::call_guard<py::gil_scoped_release>())
++        .def("read_edges", &sprint3d_cumesh_ns::CuMesh::read_edges, py::call_guard<py::gil_scoped_release>())
++        .def("read_boundaries", &sprint3d_cumesh_ns::CuMesh::read_boundaries, py::call_guard<py::gil_scoped_release>())
++        .def("read_manifold_face_adjacency", &sprint3d_cumesh_ns::CuMesh::read_manifold_face_adjacency, py::call_guard<py::gil_scoped_release>())
++        .def("read_manifold_boundary_adjacency", &sprint3d_cumesh_ns::CuMesh::read_manifold_boundary_adjacency, py::call_guard<py::gil_scoped_release>())
++        .def("read_connected_components", &sprint3d_cumesh_ns::CuMesh::read_connected_components, py::call_guard<py::gil_scoped_release>())
++        .def("read_boundary_connected_components", &sprint3d_cumesh_ns::CuMesh::read_boundary_connected_components, py::call_guard<py::gil_scoped_release>())
++        .def("read_boundary_loops", &sprint3d_cumesh_ns::CuMesh::read_boundary_loops, py::call_guard<py::gil_scoped_release>())
++        .def("read_all_cache", &sprint3d_cumesh_ns::CuMesh::read_all_cache, py::call_guard<py::gil_scoped_release>())
++        .def("compute_face_normals", &sprint3d_cumesh_ns::CuMesh::compute_face_normals, py::call_guard<py::gil_scoped_release>())
++        .def("compute_face_areas", &sprint3d_cumesh_ns::CuMesh::compute_face_areas, py::call_guard<py::gil_scoped_release>())
++        .def("compute_vertex_normals", &sprint3d_cumesh_ns::CuMesh::compute_vertex_normals, py::call_guard<py::gil_scoped_release>())
++        .def("get_vertex_face_adjacency", &sprint3d_cumesh_ns::CuMesh::get_vertex_face_adjacency, py::call_guard<py::gil_scoped_release>())
++        .def("get_edges", &sprint3d_cumesh_ns::CuMesh::get_edges, py::call_guard<py::gil_scoped_release>())
++        .def("get_edge_face_adjacency", &sprint3d_cumesh_ns::CuMesh::get_edge_face_adjacency, py::call_guard<py::gil_scoped_release>())
++        .def("get_vertex_edge_adjacency", &sprint3d_cumesh_ns::CuMesh::get_vertex_edge_adjacency, py::call_guard<py::gil_scoped_release>())
++        .def("get_boundary_info", &sprint3d_cumesh_ns::CuMesh::get_boundary_info, py::call_guard<py::gil_scoped_release>())
++        .def("get_vertex_boundary_adjacency", &sprint3d_cumesh_ns::CuMesh::get_vertex_boundary_adjacency, py::call_guard<py::gil_scoped_release>())
++        .def("get_vertex_is_manifold", &sprint3d_cumesh_ns::CuMesh::get_vertex_is_manifold, py::call_guard<py::gil_scoped_release>())
++        .def("get_manifold_face_adjacency", &sprint3d_cumesh_ns::CuMesh::get_manifold_face_adjacency, py::call_guard<py::gil_scoped_release>())
++        .def("get_manifold_boundary_adjacency", &sprint3d_cumesh_ns::CuMesh::get_manifold_boundary_adjacency, py::call_guard<py::gil_scoped_release>())
++        .def("get_connected_components", &sprint3d_cumesh_ns::CuMesh::get_connected_components, py::call_guard<py::gil_scoped_release>())
++        .def("get_boundary_connected_components", &sprint3d_cumesh_ns::CuMesh::get_boundary_connected_components, py::call_guard<py::gil_scoped_release>())
++        .def("get_boundary_loops", &sprint3d_cumesh_ns::CuMesh::get_boundary_loops, py::call_guard<py::gil_scoped_release>())
++        .def("remove_faces", &sprint3d_cumesh_ns::CuMesh::remove_faces, py::call_guard<py::gil_scoped_release>())
++        .def("remove_unreferenced_vertices", &sprint3d_cumesh_ns::CuMesh::remove_unreferenced_vertices, py::call_guard<py::gil_scoped_release>())
++        .def("remove_duplicate_faces", &sprint3d_cumesh_ns::CuMesh::remove_duplicate_faces, py::call_guard<py::gil_scoped_release>())
++        .def("remove_degenerate_faces", &sprint3d_cumesh_ns::CuMesh::remove_degenerate_faces, py::call_guard<py::gil_scoped_release>())
++        .def("fill_holes", &sprint3d_cumesh_ns::CuMesh::fill_holes, py::call_guard<py::gil_scoped_release>())
++        .def("repair_non_manifold_edges", &sprint3d_cumesh_ns::CuMesh::repair_non_manifold_edges, py::call_guard<py::gil_scoped_release>())
++        .def("remove_non_manifold_faces", &sprint3d_cumesh_ns::CuMesh::remove_non_manifold_faces, py::call_guard<py::gil_scoped_release>())
++        .def("remove_small_connected_components", &sprint3d_cumesh_ns::CuMesh::remove_small_connected_components, py::call_guard<py::gil_scoped_release>())
++        .def("unify_face_orientations", &sprint3d_cumesh_ns::CuMesh::unify_face_orientations, py::call_guard<py::gil_scoped_release>())
++        .def("simplify_step", &sprint3d_cumesh_ns::CuMesh::simplify_step, py::call_guard<py::gil_scoped_release>())
++        .def("simplify_sync_free", &sprint3d_cumesh_ns::CuMesh::simplify_sync_free, py::call_guard<py::gil_scoped_release>())
++        .def("compute_charts", &sprint3d_cumesh_ns::CuMesh::compute_charts, py::call_guard<py::gil_scoped_release>())
++        .def("compute_charts_sync_free", &sprint3d_cumesh_ns::CuMesh::compute_charts_sync_free, py::call_guard<py::gil_scoped_release>())
++        .def("read_atlas_charts", &sprint3d_cumesh_ns::CuMesh::read_atlas_charts, py::call_guard<py::gil_scoped_release>());
  
 -    // Remeshing functions
--    m.def("get_sparse_voxel_grid_active_vertices", &fastpixal3d_cumesh_ns::get_sparse_voxel_grid_active_vertices);
--    m.def("simple_dual_contour", &fastpixal3d_cumesh_ns::simple_dual_contour);
+-    m.def("get_sparse_voxel_grid_active_vertices", &sprint3d_cumesh_ns::get_sparse_voxel_grid_active_vertices);
+-    m.def("simple_dual_contour", &sprint3d_cumesh_ns::simple_dual_contour);
 -}
 \ No newline at end of file
-+    m.def("get_sparse_voxel_grid_active_vertices", &fastpixal3d_cumesh_ns::get_sparse_voxel_grid_active_vertices, py::call_guard<py::gil_scoped_release>());
-+    m.def("simple_dual_contour", &fastpixal3d_cumesh_ns::simple_dual_contour, py::call_guard<py::gil_scoped_release>());
++    m.def("get_sparse_voxel_grid_active_vertices", &sprint3d_cumesh_ns::get_sparse_voxel_grid_active_vertices, py::call_guard<py::gil_scoped_release>());
++    m.def("simple_dual_contour", &sprint3d_cumesh_ns::simple_dual_contour, py::call_guard<py::gil_scoped_release>());
 +}
 diff --git a/src/shared.h b/src/shared.h
 index 7f321fc..95c3835 100644
@@ -2393,7 +2393,7 @@ index 7f321fc..95c3835 100644
  
  
 +/**
-+ * Deterministic mode helper (fastpixal3d_cumesh): sort each CSR segment
++ * Deterministic mode helper (sprint3d_cumesh): sort each CSR segment
 + * [offsets[i], offsets[i+1]) ascending, in place (insertion sort; segments
 + * are short -- vertex valence). Optional device count / skip flag pointers
 + * for the sync-free paths (nullptr = unused).
@@ -2428,7 +2428,7 @@ index 0000000..21c5b78
 +++ b/src/simplify_fast.cu
 @@ -0,0 +1,1068 @@
 +// simplify_fast.cu -- sync-free variant of CuMesh::simplify_step's round loop
-+// (fastpixal3d_cumesh).
++// (sprint3d_cumesh).
 +//
 +// CuMesh::simplify_sync_free() runs the ENTIRE round loop that cumesh.py's
 +// `simplify()` drives from Python (one `simplify_step()` call per round, with
@@ -2612,7 +2612,7 @@ index 0000000..21c5b78
 +#include <vector>
 +
 +
-+namespace fastpixal3d_cumesh_ns {
++namespace sprint3d_cumesh_ns {
 +
 +namespace {
 +
@@ -3494,4 +3494,4 @@ index 0000000..21c5b78
 +}
 +
 +
-+} // namespace fastpixal3d_cumesh_ns
++} // namespace sprint3d_cumesh_ns

@@ -93,7 +93,7 @@ def test_arms_and_levers():
     assert mp.arm_levers("mesh_path_fa3", ["fa3_texture_flow"]) == full | {"fa3_fine_shape_flow"}
     assert time_trellis2.parse_arms("mesh_path,mesh_path_fa3", ["fa3_fine_shape_flow"]) == ["mesh_path", "mesh_path_fa3"]
     assert set(mp.FA3_MODELS) == set(mp.FLOW_LEVERS) and "mesh_path_fa3" in mp.ALL_ARMS
-    from fastpixal3d.levers import LEVERS_BY_NAME
+    from sprint3d.levers import LEVERS_BY_NAME
 
     assert set(mp.MESH_LEVERS + mp.FLOW_LEVERS) <= set(LEVERS_BY_NAME)
 
@@ -448,7 +448,7 @@ def test_export_glb_without_rotation(tmp_path):
     import numpy as np
     from PIL import Image
 
-    from fastpixal3d.export import glb
+    from sprint3d.export import glb
 
     def textured():
         box = trimesh.creation.box(extents=(1.0, 0.5, 0.25))

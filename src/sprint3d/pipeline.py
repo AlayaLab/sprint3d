@@ -1,11 +1,11 @@
 """Image -> textured GLB with the distilled students and the speed levers.
 
-    from fastpixal3d.pipeline import FastPixal3D
-    pipe = FastPixal3D.load()                           # or FastPixal3D.load(Config(...))
+    from sprint3d.pipeline import Sprint3D
+    pipe = Sprint3D.load()                           # or Sprint3D.load(Config(...))
     result = pipe.run("input.png", "output.glb")
     print(result["timings"]["e2e_s"])
 
-Execution order of one request (stage keys of :mod:`fastpixal3d.runtime.timing`):
+Execution order of one request (stage keys of :mod:`sprint3d.runtime.timing`):
 
 1. preprocess the image (alpha crop or background removal), write it as PNG,
    estimate the camera field of view with MoGe-2 on that PNG;
@@ -25,7 +25,7 @@ Execution order of one request (stage keys of :mod:`fastpixal3d.runtime.timing`)
 With ``mesh_prep_worker_thread`` off, the mesh GPU phase runs on the main thread
 first and only the UV atlas is built on the worker thread while the texture is
 sampled. With ``gpu_chart_segmentation`` off, the UV atlas is the tiled mesh path
-of the first rows of the cumulative measurement (:mod:`fastpixal3d.mesh.tiled_path`).
+of the first rows of the cumulative measurement (:mod:`sprint3d.mesh.tiled_path`).
 
 Every stage boundary synchronises the GPU; the end-to-end time is measured
 from the start of step 1 to the closed GLB file. Model loading and warm-up are
@@ -64,7 +64,7 @@ def configure_process(threads: int = 8, autotune_cache: Optional[str] = None, tf
         os.environ["FLEX_GEMM_AUTOTUNE_CACHE_PATH"] = str(autotune_cache)
 
 
-class FastPixal3D:
+class Sprint3D:
     def __init__(self, config: Config, weights: WeightPaths):
         self.config = config
         self.weights = weights
@@ -214,7 +214,7 @@ class FastPixal3D:
             loaded = load_training_checkpoints(self.weights.student_checkpoints, wanted, keys=keys)
         else:
             raise ValueError("student levers are on but no student weights were found (--students, "
-                             "FASTPIXAL3D_STUDENTS or <weights directory>/students)")
+                             "SPRINT3D_STUDENTS or <weights directory>/students)")
         for name in wanted:
             weights = loaded[name]
             spec = weights.spec

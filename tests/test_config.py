@@ -3,8 +3,8 @@ import re
 
 import pytest
 
-from fastpixal3d import config as C
-from fastpixal3d import levers as L
+from sprint3d import config as C
+from sprint3d import levers as L
 
 
 def test_export_settings_are_pixal3d_defaults():

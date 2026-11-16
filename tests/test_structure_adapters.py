@@ -4,8 +4,8 @@ import json
 import pytest
 import torch
 
-from fastpixal3d.stages import structure as S
-from fastpixal3d.students import load as L
+from sprint3d.stages import structure as S
+from sprint3d.students import load as L
 
 SIGMA_MIN = 1e-5
 

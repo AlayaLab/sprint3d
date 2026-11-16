@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Build the two patched native extensions fastpixal3d needs:
+# Build the two patched native extensions sprint3d needs:
 #
-#   fastpixal3d_cumesh  CuMesh  @ CUMESH_COMMIT + patches/cumesh   (sync-free GPU simplification)
-#   fastpixal3d_cubvh   cubvh   @ CUBVH_COMMIT  + patches/cubvh    (GPU LBVH construction)
+#   sprint3d_cumesh  CuMesh  @ CUMESH_COMMIT + patches/cumesh   (sync-free GPU simplification)
+#   sprint3d_cubvh   cubvh   @ CUBVH_COMMIT  + patches/cubvh    (GPU LBVH construction)
 #
 # Each upstream checkout is pinned, renamed to a private module/namespace name
 # (alias_rename.py; this lets the patched builds coexist with the stock `cumesh`
@@ -84,7 +84,7 @@ install_tree() {  # install_tree SOURCE_DIR
 
 build_cumesh() {
   local src=$WORK_DIR/cumesh
-  log "CuMesh @ ${CUMESH_COMMIT:0:7} -> fastpixal3d_cumesh"
+  log "CuMesh @ ${CUMESH_COMMIT:0:7} -> sprint3d_cumesh"
   checkout "$CUMESH_REPO" "$CUMESH_COMMIT" "$src"
   submodule "$src" third_party/cubvh "$CUBVH_REPO" "$CUBVH_COMMIT"
   submodule "$src/third_party/cubvh" third_party/eigen "$EIGEN_REPO" "$EIGEN_COMMIT"
@@ -98,7 +98,7 @@ build_cumesh() {
 
 build_cubvh() {
   local src=$WORK_DIR/cubvh
-  log "cubvh @ ${CUBVH_COMMIT:0:7} -> fastpixal3d_cubvh"
+  log "cubvh @ ${CUBVH_COMMIT:0:7} -> sprint3d_cubvh"
   checkout "$CUBVH_REPO" "$CUBVH_COMMIT" "$src"
   submodule "$src" third_party/eigen "$EIGEN_REPO" "$EIGEN_COMMIT"
   "$PYTHON" "$HERE/alias_rename.py" cubvh "$src"
@@ -121,7 +121,7 @@ esac
 check_path=${TARGET:+$TARGET:}
 PYTHONPATH="${check_path}${PYTHONPATH:-}" "$PYTHON" - <<'EOF'
 import importlib
-for name in ("fastpixal3d_cubvh", "fastpixal3d_cumesh"):
+for name in ("sprint3d_cubvh", "sprint3d_cumesh"):
     try:
         m = importlib.import_module(name)
         print(f"[build_native] import {name}: ok ({m.__file__})")

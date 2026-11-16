@@ -38,8 +38,8 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO / "src") not in sys.path:
     sys.path.insert(0, str(REPO / "src"))
 
-from fastpixal3d.training import cachework as W  # noqa: E402
-from fastpixal3d.training import config as C  # noqa: E402
+from sprint3d.training import cachework as W  # noqa: E402
+from sprint3d.training import config as C  # noqa: E402
 
 COARSE_SCHEMA = ("coarse_shape_conditioning_wild", 1)
 FINE_SCHEMA = ("fine_shape_conditioning_wild", 1)
@@ -51,7 +51,7 @@ IMAGE_RECIPE = ("Pixal3D inference input path: pipeline.preprocess_image (backgr
 def _fine_shape_conditioning_module():
     """The sibling builder's support quantisation (one definition for both caches)."""
     path = Path(__file__).resolve().with_name("fine_shape_conditioning.py")
-    spec = importlib.util.spec_from_file_location("fastpixal3d_fine_shape_conditioning", path)
+    spec = importlib.util.spec_from_file_location("sprint3d_fine_shape_conditioning", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -83,7 +83,7 @@ def object_rows(ds):
 def main(argv=None) -> int:
     args = W.parse_args(__doc__.split("\n\n")[0], argv, extra_args)
     cfg = W.load(args)
-    from fastpixal3d.training.environment import configure_process, load_moge, load_pipeline, weight_paths
+    from sprint3d.training.environment import configure_process, load_moge, load_pipeline, weight_paths
 
     configure_process(threads=cfg["runtime"]["threads"], tf32_override=cfg["runtime"]["tf32_override"])
     ds = W.dataset(cfg, args.dataset)
@@ -98,7 +98,7 @@ def main(argv=None) -> int:
     import torch
     from PIL import Image
 
-    from fastpixal3d.training.records import atomic_torch_save, sha256_file
+    from sprint3d.training.records import atomic_torch_save, sha256_file
 
     quantize_fine_coords = _fine_shape_conditioning_module().quantize_fine_coords
     weights = weight_paths(cfg["pixal3d"]["model"], cfg["pixal3d"]["source"])

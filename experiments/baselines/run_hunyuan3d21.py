@@ -172,8 +172,8 @@ class Hunyuan3D21(Method):
 def parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     baseline_io.add_common_arguments(ap)
-    ap.add_argument("--hunyuan-src", default=os.environ.get("FASTPIXAL3D_HUNYUAN3D21_SRC"),
-                    help="Hunyuan3D-2.1 checkout at commit 82920d64 (or $FASTPIXAL3D_HUNYUAN3D21_SRC)")
+    ap.add_argument("--hunyuan-src", default=os.environ.get("SPRINT3D_HUNYUAN3D21_SRC"),
+                    help="Hunyuan3D-2.1 checkout at commit 82920d64 (or $SPRINT3D_HUNYUAN3D21_SRC)")
     ap.add_argument("--hy3dgen-models", default=None,
                     help="directory with tencent/Hunyuan3D-2.1 below it (HY3DGEN_MODELS of the repository)")
     ap.add_argument("--realesrgan", required=False, default=None, help="RealESRGAN_x4plus.pth")
@@ -182,7 +182,7 @@ def parser() -> argparse.ArgumentParser:
 
 def build(args):
     if not args.hunyuan_src:
-        raise SystemExit("--hunyuan-src (or FASTPIXAL3D_HUNYUAN3D21_SRC) is required")
+        raise SystemExit("--hunyuan-src (or SPRINT3D_HUNYUAN3D21_SRC) is required")
     if not args.realesrgan:
         raise SystemExit("--realesrgan is required")
     if args.hy3dgen_models:

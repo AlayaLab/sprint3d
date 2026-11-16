@@ -4,7 +4,7 @@
 the LoRA-adapted structure flow on the noise fractions
 ``t = 1.0, 0.9, 0.75, 0.6, 0.0`` (indices 0, 3, 6, 8, 12 of the 12-step grid
 ``t' = 3t / (1 + 2t)``), starting from a fixed seeded noise. The dense
-forward runs through a static CUDA graph (:mod:`fastpixal3d.runtime.cuda_graph`);
+forward runs through a static CUDA graph (:mod:`sprint3d.runtime.cuda_graph`);
 the first graphed rollout of a process is compared with an eager rollout of
 the same inputs (``torch.equal``).
 

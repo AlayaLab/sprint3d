@@ -3,7 +3,7 @@
 
 Usage:
     python scripts/download_weights.py                       # everything, into weights/
-    python scripts/download_weights.py --root /data/weights  # elsewhere (or set FASTPIXAL3D_WEIGHTS)
+    python scripts/download_weights.py --root /data/weights  # elsewhere (or set SPRINT3D_WEIGHTS)
     python scripts/download_weights.py --only students,pixal3d
     python scripts/download_weights.py --students-repo USER/REPO   # another copy of the student repository
 
@@ -100,7 +100,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Download pinned weight files.")
     parser.add_argument("--sources", type=Path, default=vw.DEFAULT_SOURCES, help="pinned source list (JSON)")
     parser.add_argument("--root", type=Path, default=None,
-                        help="weights root (default: $FASTPIXAL3D_WEIGHTS or the directory of --sources)")
+                        help="weights root (default: $SPRINT3D_WEIGHTS or the directory of --sources)")
     parser.add_argument("--only", default=None, help="comma-separated source names (default: all)")
     parser.add_argument("--students-repo", default=None,
                         help="Hugging Face repository of the student weights (overrides sources.json)")
@@ -108,7 +108,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-verify", action="store_true", help="do not hash newly downloaded files")
     args = parser.parse_args(argv)
 
-    root = args.root or Path(os.environ.get("FASTPIXAL3D_WEIGHTS") or args.sources.parent)
+    root = args.root or Path(os.environ.get("SPRINT3D_WEIGHTS") or args.sources.parent)
     sources = vw.select(vw.load_sources(args.sources), args.only)
     for source in sources:
         if source["name"] == "students":

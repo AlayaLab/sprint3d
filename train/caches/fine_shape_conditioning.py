@@ -32,7 +32,7 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO / "src") not in sys.path:
     sys.path.insert(0, str(REPO / "src"))
 
-from fastpixal3d.training import cachework as W  # noqa: E402
+from sprint3d.training import cachework as W  # noqa: E402
 
 SCHEMA = ("fine_shape_conditioning", 1)
 COARSE_SCHEMA = ("coarse_shape_conditioning", 1)
@@ -64,14 +64,14 @@ def extra_args(p):
 def main(argv=None) -> int:
     args = W.parse_args(__doc__.split("\n\n")[0], argv, extra_args)
     cfg = W.load(args)
-    from fastpixal3d.training.environment import configure_process, load_pipeline, weight_paths
+    from sprint3d.training.environment import configure_process, load_pipeline, weight_paths
 
     configure_process(threads=cfg["runtime"]["threads"], tf32_override=cfg["runtime"]["tf32_override"])
     ss_dir = W.output_dir(cfg, "structure_conditioning", args.dataset)
     out_dir = W.output_dir(cfg, "fine_shape_conditioning", args.dataset)
     coarse_dir = (cfg["caches"].get("coarse_shape_conditioning") or {}).get(args.dataset)
     coarse_dir = Path(coarse_dir) if coarse_dir else None
-    from fastpixal3d.training.records import record_names
+    from sprint3d.training.records import record_names
 
     names = record_names(ss_dir)
     if not W.pending(args, names, out_dir):
@@ -79,7 +79,7 @@ def main(argv=None) -> int:
         return 0
     import torch
 
-    from fastpixal3d.training.records import atomic_torch_save, conditioning_image, find_render, load_record
+    from sprint3d.training.records import atomic_torch_save, conditioning_image, find_render, load_record
 
     weights = weight_paths(cfg["pixal3d"]["model"], cfg["pixal3d"]["source"])
     pipeline = load_pipeline(weights, device=cfg["runtime"]["device"])

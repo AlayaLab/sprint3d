@@ -103,8 +103,8 @@ class TripoSG(Method):
 def parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     baseline_io.add_common_arguments(ap)
-    ap.add_argument("--triposg-src", default=os.environ.get("FASTPIXAL3D_TRIPOSG_SRC"), required=False,
-                    help="TripoSG checkout at commit fc5c4099 (or $FASTPIXAL3D_TRIPOSG_SRC)")
+    ap.add_argument("--triposg-src", default=os.environ.get("SPRINT3D_TRIPOSG_SRC"), required=False,
+                    help="TripoSG checkout at commit fc5c4099 (or $SPRINT3D_TRIPOSG_SRC)")
     ap.add_argument("--triposg-weights", default=WEIGHTS, help="local directory or Hugging Face id of the weights")
     ap.add_argument("--rmbg-weights", default=RMBG, help="RMBG-1.4: local directory or Hugging Face id")
     return ap
@@ -112,7 +112,7 @@ def parser() -> argparse.ArgumentParser:
 
 def build(args):
     if not args.triposg_src:
-        raise SystemExit("--triposg-src (or FASTPIXAL3D_TRIPOSG_SRC) is required")
+        raise SystemExit("--triposg-src (or SPRINT3D_TRIPOSG_SRC) is required")
     return [TripoSG(args.triposg_src, args.triposg_weights, args.rmbg_weights)]
 
 

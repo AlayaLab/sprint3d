@@ -1,7 +1,7 @@
 # Speed levers
 
 The deployed configuration turns every lever below on. Each lever is a boolean field of
-`fastpixal3d.config.Levers` with the same name, and `scripts/infer.py --disable <name>` (repeatable)
+`sprint3d.config.Levers` with the same name, and `scripts/infer.py --disable <name>` (repeatable)
 switches it off. `Row` is the row of the report's cumulative measurement that adds the lever
 (`experiments/configs/cumulative/<row>_*.yaml`; [REPRODUCE_PAPER.md](REPRODUCE_PAPER.md)), and `Name in
 the report` is how the report refers to it. The measurement starts from Pixal3D re-run (*Base (Pixal3D), re-run* in the report; row 00) and the
@@ -57,7 +57,7 @@ Output classes:
 | `fold_lora_fine_shape` | the fine-shape adapter stays a separate low-rank branch evaluated in every forward pass (with `fine_shape_student` off the lever has nothing to act on) |
 | `adaptive_remesh` | narrow-band remeshing always runs at the decoder resolution |
 | `lean_glb_writer` | trimesh's GLB exporter with Pillow's PNG encoder |
-| `gpu_chart_segmentation` | the tiled mesh path of rows 01-07 of the cumulative measurement (`fastpixal3d.mesh.tiled_path`): GPU chart clustering, then 16 tiles unwrapped by xatlas on a CPU thread pool while the texture is sampled. It needs the builds of `native/legacy` (see the README there for which configuration needs which) |
+| `gpu_chart_segmentation` | the tiled mesh path of rows 01-07 of the cumulative measurement (`sprint3d.mesh.tiled_path`): GPU chart clustering, then 16 tiles unwrapped by xatlas on a CPU thread pool while the texture is sampled. It needs the builds of `native/legacy` (see the README there for which configuration needs which) |
 | `texture_side_stream` | the texture is sampled on the default stream, PNG encoding starts at export, allocator cache releases run immediately |
 | `structure_student` | Pixal3D's sparse-structure sampler (12 steps) |
 | `coarse_shape_student`, `fine_shape_student` | Pixal3D's shape samplers (12 steps) from the same initial noise |

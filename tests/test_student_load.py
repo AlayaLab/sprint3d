@@ -3,7 +3,7 @@ import json
 import pytest
 import torch
 
-from fastpixal3d.students import load as L
+from sprint3d.students import load as L
 
 
 def test_relative_state_strips_prefix_without_hardcoding():
@@ -57,8 +57,8 @@ def test_target_module_check():
 
 
 def test_manifest_grid_indices_and_pipeline_key():
-    from fastpixal3d.stages.structure import student_t_values
-    from fastpixal3d.students.load import spec_from_manifest
+    from sprint3d.stages.structure import student_t_values
+    from sprint3d.students.load import spec_from_manifest
 
     entry = {"file": "s.safetensors", "pipeline_key": "sparse_structure_flow_model", "lora": {"rank": 4, "alpha": 4},
              "steps": {"t": [1.0, 0.9, 0.75, 0.6, 0.0], "teacher_grid": {"indices": [0, 3, 6, 8, 12]}}}

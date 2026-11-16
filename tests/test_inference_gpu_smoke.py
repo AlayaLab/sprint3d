@@ -1,13 +1,13 @@
 """End-to-end smoke test on a GPU (one image; 1,000,000-face / 4096 x 4096 export).
 
 Skipped unless a CUDA GPU is visible and the weights are found: in the weights directory of
-scripts/download_weights.py (FASTPIXAL3D_WEIGHTS, by default weights/), or given by
+scripts/download_weights.py (SPRINT3D_WEIGHTS, by default weights/), or given by
 
-    FASTPIXAL3D_PIXAL3D        Pixal3D weights (local directory or Hugging Face repo id)
-    FASTPIXAL3D_STUDENTS       directory with students.json
-    FASTPIXAL3D_PIXAL3D_SRC    Pixal3D source checkout (default: third_party/Pixal3D)
-    FASTPIXAL3D_SMOKE_IMAGE    input image (default: an example image of the Pixal3D checkout)
-    FASTPIXAL3D_SMOKE_ARGS     extra arguments for scripts/infer.py (optional, whitespace separated)
+    SPRINT3D_PIXAL3D        Pixal3D weights (local directory or Hugging Face repo id)
+    SPRINT3D_STUDENTS       directory with students.json
+    SPRINT3D_PIXAL3D_SRC    Pixal3D source checkout (default: third_party/Pixal3D)
+    SPRINT3D_SMOKE_IMAGE    input image (default: an example image of the Pixal3D checkout)
+    SPRINT3D_SMOKE_ARGS     extra arguments for scripts/infer.py (optional, whitespace separated)
 
 Run with ``pytest -q -m gpu tests/test_inference_gpu_smoke.py``.
 """
@@ -34,15 +34,15 @@ def _cuda_available() -> bool:
 
 
 def _smoke_image():
-    if os.environ.get("FASTPIXAL3D_SMOKE_IMAGE"):
-        return Path(os.environ["FASTPIXAL3D_SMOKE_IMAGE"])
-    src = Path(os.environ.get("FASTPIXAL3D_PIXAL3D_SRC") or REPO / "third_party" / "Pixal3D")
+    if os.environ.get("SPRINT3D_SMOKE_IMAGE"):
+        return Path(os.environ["SPRINT3D_SMOKE_IMAGE"])
+    src = Path(os.environ.get("SPRINT3D_PIXAL3D_SRC") or REPO / "third_party" / "Pixal3D")
     candidates = sorted((src / "assets" / "images").glob("*.png")) if (src / "assets" / "images").is_dir() else []
     return candidates[0] if candidates else None
 
 
 def _weights():
-    from fastpixal3d.weights import WeightPaths
+    from sprint3d.weights import WeightPaths
 
     return WeightPaths.from_env()
 
@@ -51,23 +51,23 @@ pytestmark = [
     pytest.mark.gpu,
     pytest.mark.skipif(not _cuda_available(), reason="needs a CUDA GPU"),
     pytest.mark.skipif(not _weights().students_dir() and "--student-checkpoints"
-                       not in os.environ.get("FASTPIXAL3D_SMOKE_ARGS", ""),
-                       reason="no student weights (weights/students or FASTPIXAL3D_STUDENTS)"),
-    pytest.mark.skipif(not os.environ.get("FASTPIXAL3D_PIXAL3D") and _weights().downloaded("pixal3d") is None,
-                       reason="no Pixal3D weights (weights/pixal3d or FASTPIXAL3D_PIXAL3D)"),
+                       not in os.environ.get("SPRINT3D_SMOKE_ARGS", ""),
+                       reason="no student weights (weights/students or SPRINT3D_STUDENTS)"),
+    pytest.mark.skipif(not os.environ.get("SPRINT3D_PIXAL3D") and _weights().downloaded("pixal3d") is None,
+                       reason="no Pixal3D weights (weights/pixal3d or SPRINT3D_PIXAL3D)"),
 ]
 
 
 def test_end_to_end(tmp_path):
     image = _smoke_image()
     if image is None or not image.is_file():
-        pytest.skip("no smoke image (set FASTPIXAL3D_SMOKE_IMAGE)")
+        pytest.skip("no smoke image (set SPRINT3D_SMOKE_IMAGE)")
     output = tmp_path / "smoke_v00.glb"
     timing = tmp_path / "timing.json"
     cmd = [sys.executable, str(REPO / "scripts" / "infer.py"), "--image", str(image), "--output", str(output),
            "--warmup", "0", "--runs", "1", "--timing-json", str(timing),
            "--dump-dir", str(tmp_path / "dump")]
-    cmd += os.environ.get("FASTPIXAL3D_SMOKE_ARGS", "").split()
+    cmd += os.environ.get("SPRINT3D_SMOKE_ARGS", "").split()
     subprocess.run(cmd, check=True, cwd=REPO, timeout=3600)
 
     import trimesh

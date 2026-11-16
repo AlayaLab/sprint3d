@@ -6,7 +6,7 @@
 
 model:
   pixal3d: null                 # Pixal3D weights: local directory or Hugging Face repository id
-  pixal3d_src: null             # Pixal3D source checkout (null: $FASTPIXAL3D_PIXAL3D_SRC, else third_party/Pixal3D)
+  pixal3d_src: null             # Pixal3D source checkout (null: $SPRINT3D_PIXAL3D_SRC, else third_party/Pixal3D)
   base_submodel: ckpts/slat_flow_imgshape2tex_dit_1_3B_1024_bf16
   gradient_checkpointing: true
 

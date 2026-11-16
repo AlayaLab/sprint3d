@@ -3,7 +3,7 @@ requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "fastpixal3d"
+name = "sprint3d"
 version = "0.1.0"
 description = "Fast single-image to textured-mesh inference built on Pixal3D"
 readme = "README.md"

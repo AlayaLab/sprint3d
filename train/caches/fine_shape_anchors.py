@@ -20,10 +20,10 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO / "src") not in sys.path:
     sys.path.insert(0, str(REPO / "src"))
 
-from fastpixal3d.training import cachework as W  # noqa: E402
+from sprint3d.training import cachework as W  # noqa: E402
 
-from fastpixal3d.training.teacher import FINE_SHAPE_GUIDANCE as GUIDANCE  # noqa: E402
-from fastpixal3d.training.teacher import RESCALE_T, STEPS  # noqa: E402
+from sprint3d.training.teacher import FINE_SHAPE_GUIDANCE as GUIDANCE  # noqa: E402
+from sprint3d.training.teacher import RESCALE_T, STEPS  # noqa: E402
 
 SCHEMA = ("fine_shape_anchors", 1)
 STORED = (3, 4, 6, 8, 9, 12)
@@ -32,12 +32,12 @@ STORED = (3, 4, 6, 8, 9, 12)
 def main(argv=None) -> int:
     args = W.parse_args(__doc__.split("\n\n")[0], argv)
     cfg = W.load(args)
-    from fastpixal3d.training.environment import configure_process, load_pipeline, weight_paths
+    from sprint3d.training.environment import configure_process, load_pipeline, weight_paths
 
     configure_process(threads=cfg["runtime"]["threads"], tf32_override=cfg["runtime"]["tf32_override"])
     cond_dir = W.output_dir(cfg, "fine_shape_conditioning", args.dataset)
     out_dir = W.output_dir(cfg, "fine_shape_anchors", args.dataset)
-    from fastpixal3d.training.records import record_names
+    from sprint3d.training.records import record_names
 
     names = record_names(cond_dir)
     if not W.pending(args, names, out_dir):
@@ -45,9 +45,9 @@ def main(argv=None) -> int:
         return 0
     import torch
 
-    from fastpixal3d.training.records import load_record
-    from fastpixal3d.training.schedule import FINE_SHAPE_NOISE_SALT, stable_seed
-    from fastpixal3d.training.teacher import fine_shape_trajectory
+    from sprint3d.training.records import load_record
+    from sprint3d.training.schedule import FINE_SHAPE_NOISE_SALT, stable_seed
+    from sprint3d.training.teacher import fine_shape_trajectory
 
     pipeline = load_pipeline(weight_paths(cfg["pixal3d"]["model"], cfg["pixal3d"]["source"]),
                              device=cfg["runtime"]["device"])

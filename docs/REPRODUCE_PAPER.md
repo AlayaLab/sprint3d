@@ -18,8 +18,8 @@ The speed analysis of the report rests on three sets of configurations, all at t
 | same-step teachers | `experiments/configs/same_step_teacher/` (Ours and 3 rows) | the 400 validation inputs | the second block of Table 5 (time here, quality with `eval/`) |
 
 Each configuration file names the report's row in its first line (`# Paper row: ...`) and sets the lever
-flags (`fastpixal3d.config.Levers`, docs/LEVERS.md) and, for the same-step teachers, the sampling settings
-(`fastpixal3d.config.Sampling`).
+flags (`sprint3d.config.Levers`, docs/LEVERS.md) and, for the same-step teachers, the sampling settings
+(`sprint3d.config.Sampling`).
 
 ### Rows of the cumulative measurement
 
@@ -199,7 +199,7 @@ it. The request calls the pipeline's public stage methods (`preprocess_image`, `
 `sample_shape_slat_cascade`, `decode_shape_slat`, `sample_tex_slat`, `decode_tex_slat`) in the order of its `run()`,
 with the same arguments and the same seed position, and decodes the shape before the texture flow (the decoding
 depends only on the shape latent). The mesh work then runs on a worker thread while the texture flow samples. The
-output is built by `fastpixal3d.mesh` and written by `fastpixal3d.export.glb` in TRELLIS.2's own export frame
+output is built by `sprint3d.mesh` and written by `sprint3d.export.glb` in TRELLIS.2's own export frame
 (`export_glb(..., rotation=None)`). A patch series would have to change `run()` in TRELLIS.2 and `to_glb` in
 o-voxel; the wrapper needs neither. For every input the scripts record the sha256 of the shape and texture latents,
 which are equal in all arms. Stage times come from a subclass of the pipeline class whose stage methods time the
@@ -312,7 +312,7 @@ processes on three machines, each input once; the three mesh-path arms ran in on
 rotated per input (the default of `time_trellis2.py` for several arms); the outputs were written to a
 network-mounted directory inside the timed window. The stock export runs its UV unwrapping and parts of its mesh
 cleanup on the CPU, so its time depends on the CPU resources of the machine more than the mesh path does. The mesh
-path of the report ran the measurement code's export path; `fastpixal3d.mesh` is its rewrite for this package
+path of the report ran the measurement code's export path; `sprint3d.mesh` is its rewrite for this package
 (agreement criteria for Pixal3D: [PARITY.md](PARITY.md)).
 
 ## Baselines

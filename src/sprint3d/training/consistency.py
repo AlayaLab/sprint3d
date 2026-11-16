@@ -15,7 +15,7 @@ training code. Per update and per process, one object (its cached support and im
     loss     = 80 * mean((pred - target)^2)                      in float64
 
 with Pixal3D's ``x0_from_v(x, v, t) = (1 - s) x - (s + (1 - s) t) v`` evaluated in float64 (the same function
-the released pipeline uses for the one-step students, :mod:`fastpixal3d.stages.shape`). The student runs
+the released pipeline uses for the one-step students, :mod:`sprint3d.stages.shape`). The student runs
 conditional-only; the teacher is the same frozen flow with the adapters disabled. There is no autocast: the
 flow's bfloat16 blocks and the float32 adapters run as they are. After the backward the gradients are
 averaged over processes, clipped to global norm 10, one AdamW step is taken (learning rate 2e-6, betas
@@ -393,7 +393,7 @@ def provenance(cfg: Mapping[str, Any], *, world_size: int, n_objects: int, train
 def train(run, *, schema, pool: Sequence[str], load_object: Callable[[str], Tuple[torch.Tensor, Dict[str, Any]]],
           sparse: Callable[[torch.Tensor, torch.Tensor], Any], provenance: Mapping[str, Any],
           log_fields: Optional[Callable[[Sample], Dict[str, Any]]] = None) -> Dict[str, Any]:
-    """The update loop. ``run`` is a :class:`fastpixal3d.training.loop.Run` after ``loop.build``;
+    """The update loop. ``run`` is a :class:`sprint3d.training.loop.Run` after ``loop.build``;
     ``load_object(object_id)`` returns ``(coords [N, 4] int32, cond)`` on the device; ``sparse(feats, coords)``
     builds the sparse tensor the flow takes. Returns a summary (updates done, mean step time, last loss)."""
     cfg, o, out, c = run.cfg, run.cfg["optim"], run.cfg["output"], run.cfg["consistency"]

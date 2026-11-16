@@ -5,8 +5,8 @@ What this repository loads, executes and downloads, for readers who review it be
 * **Checkpoint loading:** the deployed students are safetensors files, verified by size and sha256 against
   `weights/sources.json`. Every `torch.load` in this package uses restricted deserialization
   (`weights_only=True`) by default; the loaders of training checkpoints, training records and the Uni3D / ULIP-2
-  evaluation checkpoints fall back to full unpickling only when `FASTPIXAL3D_TRUST_CHECKPOINT=1` is set, and say
-  so in their error message; the converter of training checkpoints (`fastpixal3d.students.convert`) does so only
+  evaluation checkpoints fall back to full unpickling only when `SPRINT3D_TRUST_CHECKPOINT=1` is set, and say
+  so in their error message; the converter of training checkpoints (`sprint3d.students.convert`) does so only
   with `--allow-pickle`. PyTorch 2.7.0 is pinned (2.6 or newer includes the fix for CVE-2025-32434).
 * **Pickle files:** `data/select/` reads the intermediate pickles that its own earlier steps wrote, and the
   evaluation and the cache builders read mesh dumps produced by the data preparation. Load only files you

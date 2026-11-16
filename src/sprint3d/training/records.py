@@ -3,7 +3,7 @@
 View names. One record per rendered view, named ``<object key>.view<NN>`` (``NN`` = render index,
 two digits). The object key is the asset ``sha256`` for the 10k set and the object ``id`` for the
 earlier 5k set (``data/lists``). The name also seeds the view's initial noise
-(:mod:`fastpixal3d.training.schedule`), so it must not be changed.
+(:mod:`sprint3d.training.schedule`), so it must not be changed.
 
 Input image ("raw render, true camera"). The conditioning image of a view is its RGBA render,
 resized to 512 x 512 with PIL's Lanczos filter when it has another size (PIL resizes RGBA with
@@ -118,7 +118,7 @@ def load_record(path: str | Path, mmap: bool = False) -> Dict[str, Any]:
     """Records hold tensors and plain Python values written by this project's cache builders.
 
     Restricted deserialization (``weights_only=True``) by default, which covers those records; a file
-    that holds other Python objects is unpickled in full only when ``FASTPIXAL3D_TRUST_CHECKPOINT=1`` is set
+    that holds other Python objects is unpickled in full only when ``SPRINT3D_TRUST_CHECKPOINT=1`` is set
     (full unpickling can execute code: trusted files only)."""
     import torch
 
@@ -134,9 +134,9 @@ def load_record(path: str | Path, mmap: bool = False) -> Dict[str, Any]:
     try:
         return _load(True)
     except pickle.UnpicklingError as error:
-        if os.environ.get("FASTPIXAL3D_TRUST_CHECKPOINT") != "1":
+        if os.environ.get("SPRINT3D_TRUST_CHECKPOINT") != "1":
             raise RuntimeError(f"{path} holds objects other than tensors and plain containers; set "
-                               f"FASTPIXAL3D_TRUST_CHECKPOINT=1 to load it with full unpickling if you trust the file") from error
+                               f"SPRINT3D_TRUST_CHECKPOINT=1 to load it with full unpickling if you trust the file") from error
         return _load(False)
 
 

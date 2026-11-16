@@ -40,12 +40,12 @@ IMAGENET_STD = (0.229, 0.224, 0.225)
 def _load_checkpoint(path, **kwargs):
     """``torch.load`` with restricted deserialization first; the third-party checkpoints of Uni3D and
     ULIP-2 may hold objects other than tensors, which are read in full only when
-    FASTPIXAL3D_TRUST_CHECKPOINT=1 is set (full unpickling can execute code: trusted files only)."""
+    SPRINT3D_TRUST_CHECKPOINT=1 is set (full unpickling can execute code: trusted files only)."""
     try:
         return torch.load(str(path), weights_only=True, **kwargs)
     except pickle.UnpicklingError as error:
-        if os.environ.get("FASTPIXAL3D_TRUST_CHECKPOINT") != "1":
-            raise RuntimeError(f"{path} holds objects other than tensors; set FASTPIXAL3D_TRUST_CHECKPOINT=1 to load it "
+        if os.environ.get("SPRINT3D_TRUST_CHECKPOINT") != "1":
+            raise RuntimeError(f"{path} holds objects other than tensors; set SPRINT3D_TRUST_CHECKPOINT=1 to load it "
                                f"with full unpickling if you trust the file") from error
         return torch.load(str(path), weights_only=False, **kwargs)
 

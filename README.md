@@ -31,6 +31,9 @@ also speeds up [TRELLIS.2](https://github.com/microsoft/TRELLIS.2) as released
 
 ## News
 
+- **[2026-11-16]** `scripts/infer_trellis2.py` runs TRELLIS.2 with the mesh post-processing of this package
+  ([docs/TRELLIS2.md](docs/TRELLIS2.md)). The Python package is now `sprint3d` and its environment variables
+  are `SPRINT3D_*` (`fastpixal3d` and `FASTPIXAL3D_*` in the first release).
 - **[2026-11-13]** Technical report on [arXiv](https://arxiv.org/abs/2611.16701); code, [student
   weights](https://huggingface.co/AlayaLab/sprint3d) and the [project page](https://alaya-lab.github.io/sprint3d/)
   released.

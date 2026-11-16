@@ -1,6 +1,6 @@
 """Mesh library selection and GPU simplification settings.
 
-``fast_gpu_simplify`` on: the patched CuMesh build (``fastpixal3d_cumesh``),
+``fast_gpu_simplify`` on: the patched CuMesh build (``sprint3d_cumesh``),
 whose ``simplify(sync_free=True)`` runs the whole edge-collapse round loop on
 the GPU (threshold escalation and the target check are decided on the device;
 the host polls a done flag every ``sync_every`` rounds), with a compact edge
@@ -25,11 +25,11 @@ def mesh_module(fast: bool = True):
     """The module providing ``CuMesh`` and ``remeshing``."""
     if fast:
         try:
-            import fastpixal3d_cumesh
+            import sprint3d_cumesh
         except ImportError as error:
-            raise ImportError("fast_gpu_simplify needs the patched CuMesh build (module 'fastpixal3d_cumesh'); "
+            raise ImportError("fast_gpu_simplify needs the patched CuMesh build (module 'sprint3d_cumesh'); "
                               "run native/build_native.sh or switch the lever off") from error
-        return fastpixal3d_cumesh
+        return sprint3d_cumesh
     import cumesh
 
     return cumesh

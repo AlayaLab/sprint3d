@@ -35,7 +35,7 @@ The load record makes it possible to tell contention apart from method differenc
   sampling settings of a configuration file with `--config`, see `experiments/configs/`), with the export
   settings of Pixal3D's script (1,000,000 faces, 4096 x 4096 texture).
 - `--method official` runs Pixal3D's `inference.py` unmodified at its defaults, through
-  `fastpixal3d.official` (the same code as `scripts/run_official.py`). The models are loaded once, and the
+  `sprint3d.official` (the same code as `scripts/run_official.py`). The models are loaded once, and the
   end-to-end time is the wall time of `run_inference` minus model loading. That window includes:
   - reading the image;
   - writing and removing the temporary preprocessed image;

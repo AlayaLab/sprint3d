@@ -16,7 +16,7 @@ repository: the **structure** and **texture** students by trajectory distillatio
 Layout:
 
 ```
-src/fastpixal3d/training/    shared training code (configuration, time grid, loss and update, adapters,
+src/sprint3d/training/    shared training code (configuration, time grid, loss and update, adapters,
                              checkpoints, cache records, the update loop of the trajectory trainers,
                              consistency.py: the consistency distillation and its update loop)
 train/structure_traj/train.py        structure trainer
@@ -75,8 +75,8 @@ tensor names, shapes and size as the released one.
 
 The coarse- and fine-shape students are one-step predictors of the clean latent: at inference the pipeline
 runs the adapted flow once at t = 1 on the object's support and recovers the latent as
-`x0 = (1 - s) x - (s + (1 - s) t) v` with `s = 1e-5`, in float64 (`fastpixal3d.stages.shape`). They were trained
-by consistency distillation with the frozen flow itself as the teacher (`fastpixal3d.training.consistency`). One
+`x0 = (1 - s) x - (s + (1 - s) t) v` with `s = 1e-5`, in float64 (`sprint3d.stages.shape`). They were trained
+by consistency distillation with the frozen flow itself as the teacher (`sprint3d.training.consistency`). One
 update on one process takes one object (its support `coords` and conditioning `global`, `proj` from the cache):
 
     x0       the teacher's own sample on the support: 12 guided Euler steps (rescale_t 3, guidance 7.5 /
@@ -257,13 +257,13 @@ A checkpoint holds the adapters (`gen`), their EMA (`ema.shadow`), the AdamW sta
 Convert it to the released format with
 
 ```bash
-PYTHONPATH=src python -m fastpixal3d.students.convert --student structure \
+PYTHONPATH=src python -m sprint3d.students.convert --student structure \
     --checkpoint runs/structure_student/completed_updates_000000000500.pt --out my_students
-PYTHONPATH=src python -m fastpixal3d.students.convert --student texture \
+PYTHONPATH=src python -m sprint3d.students.convert --student texture \
     --checkpoint runs/texture_student/completed_updates_000000003000.pt --out my_students
-PYTHONPATH=src python -m fastpixal3d.students.convert --student coarse_shape \
+PYTHONPATH=src python -m sprint3d.students.convert --student coarse_shape \
     --checkpoint runs/coarse_shape_student/completed_updates_000000003000.pt --out my_students
-PYTHONPATH=src python -m fastpixal3d.students.convert --student fine_shape \
+PYTHONPATH=src python -m sprint3d.students.convert --student fine_shape \
     --checkpoint runs/fine_shape_student/completed_updates_000000002000.pt --out my_students
 ```
 
@@ -351,7 +351,7 @@ CPU (`pytest -q tests`): `test_train_config.py` (configurations and object lists
 (update arithmetic against the reference numbers, accumulation, sampling order, grids, noise seeds),
 `test_train_consistency.py` (the consistency distillation against the reference numbers of the original code:
 anchor, guided teacher step, loss, AdamW and EMA ramp; seeds; the data order against PyTorch's
-`DistributedSampler`), `test_train_lora.py` (initialisation order, names; with `FASTPIXAL3D_PIXAL3D_SRC`, a local
-`FASTPIXAL3D_PIXAL3D` and optionally `FASTPIXAL3D_STUDENTS`, the adapter layout of the real flows against the
+`DistributedSampler`), `test_train_lora.py` (initialisation order, names; with `SPRINT3D_PIXAL3D_SRC`, a local
+`SPRINT3D_PIXAL3D` and optionally `SPRINT3D_STUDENTS`, the adapter layout of the real flows against the
 released students), `test_train_checkpoint.py` (checkpoint, resume, conversion to the released format, for all
 four students).

@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from fastpixal3d.training import config as C
-from fastpixal3d.training.records import split_view_name, view_name, views_from_list
+from sprint3d.training import config as C
+from sprint3d.training.records import split_view_name, view_name, views_from_list
 
 REPO = Path(__file__).resolve().parents[1]
 CONFIGS = REPO / "train" / "configs"

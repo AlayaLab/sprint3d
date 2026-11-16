@@ -24,7 +24,7 @@ bf16 fold that ``students.json`` prescribes for some students is implemented in 
 
 Usage::
 
-    python -m fastpixal3d.students.convert --student fine_shape --checkpoint CKPT.pt --out DIR
+    python -m sprint3d.students.convert --student fine_shape --checkpoint CKPT.pt --out DIR
 
 The command writes ``<out>/<student file>``, adds or replaces the student's entry in
 ``<out>/students.json``, and re-reads the written file to check it bit for bit against the

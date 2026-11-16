@@ -32,7 +32,7 @@ def configure_process(threads: int = 4, tf32_override: bool = True, deterministi
 
 
 def weight_paths(model: Optional[str] = None, source: Optional[str] = None) -> WeightPaths:
-    """Weight locations from the configuration, falling back to the ``FASTPIXAL3D_*`` variables."""
+    """Weight locations from the configuration, falling back to the ``SPRINT3D_*`` variables."""
     return WeightPaths.from_env(pixal3d=model, pixal3d_src=source)
 
 

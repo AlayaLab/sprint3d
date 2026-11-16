@@ -3,9 +3,9 @@
 The architecture test builds the real Pixal3D flows on the ``meta`` device (no weights) and needs
 the Pixal3D source checkout and the model configuration files; it is skipped without them:
 
-    FASTPIXAL3D_PIXAL3D_SRC   Pixal3D source checkout (default: third_party/Pixal3D)
-    FASTPIXAL3D_PIXAL3D       local directory with ckpts/*.json (a repository id is not downloaded here)
-    FASTPIXAL3D_STUDENTS      optional: released students; their tensor names and shapes are compared too
+    SPRINT3D_PIXAL3D_SRC   Pixal3D source checkout (default: third_party/Pixal3D)
+    SPRINT3D_PIXAL3D       local directory with ckpts/*.json (a repository id is not downloaded here)
+    SPRINT3D_STUDENTS      optional: released students; their tensor names and shapes are compared too
 """
 import json
 import math
@@ -18,7 +18,7 @@ import pytest
 import torch
 import torch.nn as nn
 
-from fastpixal3d.training import student as ST
+from sprint3d.training import student as ST
 from train_tiny_models import TinyDenseFlow
 
 REPO = Path(__file__).resolve().parents[1]
@@ -78,10 +78,10 @@ def test_student_equals_teacher_at_initialisation():
 
 
 def _pixal3d_model_dir():
-    src = Path(os.environ.get("FASTPIXAL3D_PIXAL3D_SRC") or REPO / "third_party" / "Pixal3D")
-    model = os.environ.get("FASTPIXAL3D_PIXAL3D")
+    src = Path(os.environ.get("SPRINT3D_PIXAL3D_SRC") or REPO / "third_party" / "Pixal3D")
+    model = os.environ.get("SPRINT3D_PIXAL3D")
     if not (src / "pixal3d").is_dir() or not model or not Path(model).is_dir():
-        pytest.skip("needs FASTPIXAL3D_PIXAL3D_SRC and a local FASTPIXAL3D_PIXAL3D directory")
+        pytest.skip("needs SPRINT3D_PIXAL3D_SRC and a local SPRINT3D_PIXAL3D directory")
     if str(src) not in sys.path:
         sys.path.insert(0, str(src))
     try:
@@ -122,7 +122,7 @@ def test_adapter_layout_of_released_students(student):
             suffixes.append(layer)
     assert suffixes == TARGET_MODULES
     assert all(a.lora_A.weight.shape[0] == 256 and a.scaling == 1.0 for a in net.adapters)
-    students = os.environ.get("FASTPIXAL3D_STUDENTS")
+    students = os.environ.get("SPRINT3D_STUDENTS")
     if students and (Path(students) / spec["file"]).is_file():
         header = _safetensors_header(Path(students) / spec["file"])
         assert header == {n: tuple(p.shape) for n, p in params.items()}

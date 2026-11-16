@@ -52,7 +52,7 @@ def parse_args(argv=None):
     ap.add_argument("--list", required=True, help="JSON lines with 'id' and 'path', in the order to run")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--config", default=None,
-                    help="(fast) YAML or JSON configuration: levers, sampling (fastpixal3d.config."
+                    help="(fast) YAML or JSON configuration: levers, sampling (sprint3d.config."
                          "config_from_mapping); --disable and --fa2 apply on top of it")
     ap.add_argument("--exclude-first", type=int, default=3, help="inputs marked as warm-up (run, not counted)")
     ap.add_argument("--warmup-requests", type=int, default=None,
@@ -102,27 +102,27 @@ def main(argv=None) -> int:
         raise SystemExit(f"{out_dir / 'timing.jsonl'} exists; use a new output directory")
     rows = read_list(args.list)
     # FlexGEMM autotune cache: the given file, else <out-dir>/autotune_cache.json (for the official method
-    # started from a copy of the Pixal3D checkout's cache file, see fastpixal3d/official.py)
+    # started from a copy of the Pixal3D checkout's cache file, see sprint3d/official.py)
     cache = str(Path(args.autotune_cache).resolve()) if args.autotune_cache else None
     if cache is None and args.method == "fast":
         cache = str(out_dir / "autotune_cache.json")
 
-    from fastpixal3d.runtime.environment import machine_record
+    from sprint3d.runtime.environment import machine_record
 
     machine_at_start = machine_record()   # before anything is loaded
     tf32 = args.tf32 == "on"
     if args.method == "fast":
-        from fastpixal3d.pipeline import configure_process
+        from sprint3d.pipeline import configure_process
 
         configure_process(threads=args.threads, autotune_cache=cache, tf32_override=tf32)
     else:
-        from fastpixal3d.official import configure_official_process
+        from sprint3d.official import configure_official_process
 
         configure_official_process(threads=args.threads, tf32_override=tf32, autotune_cache=cache)
 
-    from fastpixal3d.pipeline import camera_record
-    from fastpixal3d.runtime.environment import environment_record, start_sampler
-    from fastpixal3d.weights import WeightPaths
+    from sprint3d.pipeline import camera_record
+    from sprint3d.runtime.environment import environment_record, start_sampler
+    from sprint3d.weights import WeightPaths
 
     checkpoints = json.loads(Path(args.student_checkpoints).read_text()) if args.student_checkpoints else None
     weights = WeightPaths.from_env(pixal3d_src=args.pixal3d_src, pixal3d=args.pixal3d, students=args.students,
@@ -130,7 +130,7 @@ def main(argv=None) -> int:
                                    offline=True if args.offline else None)
     config = None
     if args.method == "fast":
-        from fastpixal3d.config import config_from_mapping, load_config_file
+        from sprint3d.config import config_from_mapping, load_config_file
 
         spec = load_config_file(args.config) if args.config else {}
         config = config_from_mapping(spec)
@@ -152,15 +152,15 @@ def main(argv=None) -> int:
     try:
         started = time.perf_counter()
         if args.method == "fast":
-            from fastpixal3d.pipeline import FastPixal3D
+            from sprint3d.pipeline import Sprint3D
 
-            model = FastPixal3D.load(config, weights)
+            model = Sprint3D.load(config, weights)
             seed = 0 if args.seed is None else args.seed
 
             def request(stem, path, output, dump=None):
                 return model.run(path, output, object_id=stem, seed=seed, work_dir=out_dir, dump_dir=dump)
         else:
-            from fastpixal3d.official import OfficialPixal3D
+            from sprint3d.official import OfficialPixal3D
 
             model = OfficialPixal3D.load(weights, work_dir=out_dir)
 

@@ -5,7 +5,7 @@ the latest revision: the DINOv3 ViT-L/16 image encoder (``transformers``), MoGe-
 (``transformers``; built together with the pipeline although only inputs without an alpha channel use it)
 and the NAF feature upsampler (``torch.hub``). :func:`use_pinned_auxiliary_models` hands the same loaders
 the files that ``scripts/download_weights.py`` put in the weights directory (``<root>/<local_dir>`` of
-``weights/sources.json``, where the root is ``$FASTPIXAL3D_WEIGHTS`` or the repository's ``weights/``):
+``weights/sources.json``, where the root is ``$SPRINT3D_WEIGHTS`` or the repository's ``weights/``):
 pinned revisions, checked by sha256, and no second copy in ``HF_HOME`` or ``TORCH_HOME``.
 
 A model whose files are not all in the weights directory is loaded as Pixal3D's code loads it: by hub id,

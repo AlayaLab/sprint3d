@@ -13,7 +13,7 @@ control pair ``with - without`` (the row with the levers minus the row without t
 the mean. ``stage_delta_s`` is the paired difference of the time of the stage the levers act on (e.g. the
 texture sampling loop for the texture-flow levers, both shape sampling loops for the shape students), which
 can show an effect that a concurrent, longer branch hides from the end-to-end time. Output class, stage and
-the report's name of each lever come from :mod:`fastpixal3d.levers`. Writes ``levers.csv`` and
+the report's name of each lever come from :mod:`sprint3d.levers`. Writes ``levers.csv`` and
 ``levers.json``.
 """
 from __future__ import annotations
@@ -27,7 +27,7 @@ from typing import Any, Dict, List, Mapping, Sequence
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 import analysis_common as C  # noqa: E402
-from fastpixal3d.levers import LEVERS_BY_NAME  # noqa: E402
+from sprint3d.levers import LEVERS_BY_NAME  # noqa: E402
 
 # Timing key(s) of the stage a lever acts on: by lever where the stage name is not specific enough, else by
 # the lever's stage. A step whose levers include one without a key (mesh, UV) gets no stage difference.

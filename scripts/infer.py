@@ -14,7 +14,7 @@ The GLB uses the export settings of Pixal3D's ``inference.py``: 1,000,000 faces 
 4096 x 4096 texture.
 
 Weights are read from the directory filled by ``scripts/download_weights.py`` (the weights dir:
-``$FASTPIXAL3D_WEIGHTS``, by default ``weights/``); ``--students`` and ``--pixal3d`` override two of them.
+``$SPRINT3D_WEIGHTS``, by default ``weights/``); ``--students`` and ``--pixal3d`` override two of them.
 
 Outputs per input: ``<stem>.glb`` and ``<stem>.json`` (the inference-time camera, see
 docs/INSTALL.md "Output format"). With ``--dump-dir`` the intermediate results used by
@@ -22,7 +22,7 @@ docs/INSTALL.md "Output format"). With ``--dump-dir`` the intermediate results u
 
 The model is loaded once; ``--warmup`` untimed requests on the first image run before the
 timed ones (the first requests of a process include one-off costs such as kernel autotuning
-and CUDA graph capture). Stage keys are documented in ``fastpixal3d.runtime.timing``.
+and CUDA graph capture). Stage keys are documented in ``sprint3d.runtime.timing``.
 """
 from __future__ import annotations
 
@@ -49,11 +49,11 @@ def parse_args(argv=None):
     ap.add_argument("--timing-json", default=None, help="write timings and statistics here")
     ap.add_argument("--dump-dir", default=None, help="also write per-input parity records here")
     ap.add_argument("--students", default=None,
-                    help="directory with students.json (default: FASTPIXAL3D_STUDENTS, else <weights dir>/students)")
+                    help="directory with students.json (default: SPRINT3D_STUDENTS, else <weights dir>/students)")
     ap.add_argument("--student-checkpoints", default=None,
                     help="development: JSON mapping structure/coarse_shape/fine_shape/texture to training checkpoints")
     ap.add_argument("--pixal3d", default=None,
-                    help="Pixal3D weights: local directory or Hugging Face repo id (default: FASTPIXAL3D_PIXAL3D, "
+                    help="Pixal3D weights: local directory or Hugging Face repo id (default: SPRINT3D_PIXAL3D, "
                          "else <weights dir>/pixal3d, else the pinned revision on Hugging Face)")
     ap.add_argument("--pixal3d-src", default=None, help="Pixal3D source checkout (default: third_party/Pixal3D)")
     ap.add_argument("--hf-home", default=None)
@@ -91,12 +91,12 @@ def read_list(path):
 
 def main(argv=None) -> int:
     args = parse_args(argv)
-    from fastpixal3d.pipeline import configure_process
+    from sprint3d.pipeline import configure_process
 
     configure_process(threads=args.threads, autotune_cache=args.autotune_cache, tf32_override=args.tf32 == "on")
-    from fastpixal3d.config import Config, Levers
-    from fastpixal3d.pipeline import FastPixal3D, camera_record
-    from fastpixal3d.weights import WeightPaths
+    from sprint3d.config import Config, Levers
+    from sprint3d.pipeline import Sprint3D, camera_record
+    from sprint3d.weights import WeightPaths
 
     checkpoints = json.loads(Path(args.student_checkpoints).read_text()) if args.student_checkpoints else None
     weights = WeightPaths.from_env(pixal3d_src=args.pixal3d_src, pixal3d=args.pixal3d, students=args.students,
@@ -116,7 +116,7 @@ def main(argv=None) -> int:
     work_dir.mkdir(parents=True, exist_ok=True)
 
     started = time.perf_counter()
-    model = FastPixal3D.load(config, weights)
+    model = Sprint3D.load(config, weights)
     load_s = time.perf_counter() - started
     print(f"[infer] loaded in {load_s:.1f} s (attention backend: {model.info.get('fast_attention_backend')})", flush=True)
 

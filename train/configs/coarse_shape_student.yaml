@@ -5,8 +5,8 @@
 
 model:
   pixal3d: null                 # Pixal3D weights: local directory or Hugging Face repository id
-                                # (null: $FASTPIXAL3D_PIXAL3D, else TencentARC/Pixal3D at the pinned revision)
-  pixal3d_src: null             # Pixal3D source checkout (null: $FASTPIXAL3D_PIXAL3D_SRC, else third_party/Pixal3D)
+                                # (null: $SPRINT3D_PIXAL3D, else TencentARC/Pixal3D at the pinned revision)
+  pixal3d_src: null             # Pixal3D source checkout (null: $SPRINT3D_PIXAL3D_SRC, else third_party/Pixal3D)
   student: coarse_shape
   base_submodel: ckpts/slat_flow_img2shape_dit_1_3B_512_bf16
   gradient_checkpointing: false

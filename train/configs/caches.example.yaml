@@ -14,8 +14,8 @@
 
 pixal3d:
   model: null      # Pixal3D weights: local directory or Hugging Face repository id
-                   # (null: $FASTPIXAL3D_PIXAL3D, else TencentARC/Pixal3D at the pinned revision)
-  source: null     # Pixal3D source checkout (null: $FASTPIXAL3D_PIXAL3D_SRC, else third_party/Pixal3D)
+                   # (null: $SPRINT3D_PIXAL3D, else TencentARC/Pixal3D at the pinned revision)
+  source: null     # Pixal3D source checkout (null: $SPRINT3D_PIXAL3D_SRC, else third_party/Pixal3D)
 
 runtime:
   device: cuda

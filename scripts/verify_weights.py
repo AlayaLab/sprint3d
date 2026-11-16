@@ -135,7 +135,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Verify weight files against pinned sizes and sha256.")
     parser.add_argument("--sources", type=Path, default=DEFAULT_SOURCES, help="pinned source list (JSON)")
     parser.add_argument("--root", type=Path, default=None,
-                        help="weights root (default: $FASTPIXAL3D_WEIGHTS or the directory of --sources)")
+                        help="weights root (default: $SPRINT3D_WEIGHTS or the directory of --sources)")
     parser.add_argument("--only", default=None, help="comma-separated source names (default: all)")
     parser.add_argument("--students-dir", type=Path, default=None,
                         help="check only the student files listed in <dir>/students.json")
@@ -144,7 +144,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.students_dir is not None:
         return run(args.students_dir, [], size_only=args.size_only, jobs=args.jobs, students_dir=args.students_dir)
-    root = args.root or Path(os.environ.get("FASTPIXAL3D_WEIGHTS") or args.sources.parent)
+    root = args.root or Path(os.environ.get("SPRINT3D_WEIGHTS") or args.sources.parent)
     sources = select(load_sources(args.sources), args.only)
     return run(root, sources, size_only=args.size_only, jobs=args.jobs)
 

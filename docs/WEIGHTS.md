@@ -16,7 +16,7 @@ python scripts/download_weights.py --only students    # only the student files (
 python scripts/verify_weights.py                      # size + sha256 of every file
 ```
 
-Both scripts accept `--root DIR` (default: the `weights/` directory, or `$FASTPIXAL3D_WEIGHTS`) and
+Both scripts accept `--root DIR` (default: the `weights/` directory, or `$SPRINT3D_WEIGHTS`) and
 `--only NAME[,NAME]` with the source names below. Files that are already present with the pinned
 sha256 are not downloaded again. `verify_weights.py` needs only the Python standard library; it also
 checks that the hashes recorded in `students.json` match the student files.
@@ -45,10 +45,10 @@ weights/
 ```
 
 This directory is the only copy of the weights the package needs: `scripts/infer.py`, `scripts/time_e2e.py`,
-`scripts/run_official.py` and the training code read every model from it (`$FASTPIXAL3D_WEIGHTS`, by
-default `weights/`). `--students` / `FASTPIXAL3D_STUDENTS` and `--pixal3d` / `FASTPIXAL3D_PIXAL3D` point
+`scripts/run_official.py` and the training code read every model from it (`$SPRINT3D_WEIGHTS`, by
+default `weights/`). `--students` / `SPRINT3D_STUDENTS` and `--pixal3d` / `SPRINT3D_PIXAL3D` point
 elsewhere if needed. Pixal3D's own inference code loads DINOv3, MoGe-2, RMBG-2.0 and NAF by their hub ids;
-the package hands the same loaders the downloaded files instead (`src/fastpixal3d/auxiliary.py`), so
+the package hands the same loaders the downloaded files instead (`src/sprint3d/auxiliary.py`), so
 nothing is downloaded a second time into `HF_HOME` or `TORCH_HOME`. A model whose files are not all in the
 weights directory is loaded as Pixal3D's own code loads it: by hub id, through the Hugging Face cache or
 `torch.hub` (then at whatever revision the cache holds). NAF's model code is not a weight file:
@@ -162,14 +162,14 @@ and the adapters are removed, which makes the student as fast as the base model.
 bfloat16 removes part of the small LoRA update: 48.2 % of its Frobenius norm (summed over all 240
 layers) for the fine-shape student and 5.7 % for the texture student. The reported results were
 measured with this fold, so it is part of the model: load these two students with exactly this
-formula. `fastpixal3d.students.fold.fold_lora` implements it.
+formula. `sprint3d.students.fold.fold_lora` implements it.
 
 ## Converting a training checkpoint
 
-`src/fastpixal3d/students/convert.py` turns a training checkpoint of a student into this format:
+`src/sprint3d/students/convert.py` turns a training checkpoint of a student into this format:
 
 ```bash
-PYTHONPATH=src python -m fastpixal3d.students.convert --student fine_shape \
+PYTHONPATH=src python -m sprint3d.students.convert --student fine_shape \
     --checkpoint completed_updates_000000002000.pt --out my_students
 python scripts/verify_weights.py --students-dir my_students
 ```

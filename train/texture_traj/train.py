@@ -28,8 +28,8 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO / "src") not in sys.path:
     sys.path.insert(0, str(REPO / "src"))
 
-from fastpixal3d.training import config as C  # noqa: E402
-from fastpixal3d.training import loop  # noqa: E402
+from sprint3d.training import config as C  # noqa: E402
+from sprint3d.training import loop  # noqa: E402
 
 # Anchor indices stored by train/caches/texture_anchors.py (index 0 is regenerated from its seed).
 STORED_ANCHOR_STEPS = (3, 4, 6, 8, 9, 12)
@@ -74,11 +74,11 @@ def load(argv=None) -> dict:
 def main(argv=None) -> dict:
     cfg = load(argv)
     run = loop.start(cfg)
-    from fastpixal3d.training.checkpoint import TEXTURE_SCHEMA
-    from fastpixal3d.training.environment import load_pipeline
-    from fastpixal3d.training.objective import MicroBatch
-    from fastpixal3d.training.records import conditioning_image, find_render, load_record, training_pool, views_from_list
-    from fastpixal3d.training.schedule import texture_initial_noise
+    from sprint3d.training.checkpoint import TEXTURE_SCHEMA
+    from sprint3d.training.environment import load_pipeline
+    from sprint3d.training.objective import MicroBatch
+    from sprint3d.training.records import conditioning_image, find_render, load_record, training_pool, views_from_list
+    from sprint3d.training.schedule import texture_initial_noise
 
     d = cfg["data"]
     anchors_dir = Path(d["anchors"])

@@ -25,9 +25,9 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO / "src") not in sys.path:
     sys.path.insert(0, str(REPO / "src"))
 
-from fastpixal3d.training import config as C  # noqa: E402
-from fastpixal3d.training import consistency as CD  # noqa: E402
-from fastpixal3d.training import loop  # noqa: E402
+from sprint3d.training import config as C  # noqa: E402
+from sprint3d.training import consistency as CD  # noqa: E402
+from sprint3d.training import loop  # noqa: E402
 
 # The released runs (docs/TRAINING.md): the fields a configuration may leave null are filled from here.
 RELEASED = {
@@ -115,8 +115,8 @@ def main(argv=None) -> dict:
     run = loop.start(cfg)
     import torch
 
-    from fastpixal3d.training.checkpoint import COARSE_SHAPE_SCHEMA, FINE_SHAPE_SCHEMA
-    from fastpixal3d.training.records import load_record, training_pool
+    from sprint3d.training.checkpoint import COARSE_SHAPE_SCHEMA, FINE_SHAPE_SCHEMA
+    from sprint3d.training.records import load_record, training_pool
 
     d = cfg["data"]
     cond_dir = Path(d["conditioning"])

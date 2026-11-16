@@ -31,7 +31,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence
 N_BOOT = 10_000
 SEED = 0
 
-# Critical-path groups of the fast method (stage keys of fastpixal3d.pipeline).
+# Critical-path groups of the fast method (stage keys of sprint3d.pipeline).
 GROUPS = (
     ("image_and_camera", ("preprocess_s", "camera_s")),
     ("structure", ("ss_condition_s", "ss_initial_noise_s", "ss_rollout_s", "ss_decode_support_s")),

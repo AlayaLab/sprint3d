@@ -9,8 +9,8 @@ import numpy as np
 import pytest
 import torch
 
-from fastpixal3d.training import cachework as W
-from fastpixal3d.training import records as R
+from sprint3d.training import cachework as W
+from sprint3d.training import records as R
 
 PIL = pytest.importorskip("PIL")
 from PIL import Image  # noqa: E402

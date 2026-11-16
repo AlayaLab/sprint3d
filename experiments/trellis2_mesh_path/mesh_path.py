@@ -3,8 +3,8 @@
 TRELLIS.2-4B keeps its released weights, samplers, seed, pipeline type (``1024_cascade``) and export targets
 (1,000,000 faces, 4096 x 4096 texture, remeshing with band 1 and projection 0, the cube [-0.5, 0.5]^3, GLB in
 TRELLIS.2's own export frame). Only the post-processing after the flows is replaced: instead of
-``o_voxel.postprocess.to_glb`` and trimesh's exporter, the output is built by ``fastpixal3d.mesh`` and written by
-``fastpixal3d.export.glb`` (hole filling, GPU BVH, narrow-band remeshing, GPU simplification, single-pass GPU chart
+``o_voxel.postprocess.to_glb`` and trimesh's exporter, the output is built by ``sprint3d.mesh`` and written by
+``sprint3d.export.glb`` (hole filling, GPU BVH, narrow-band remeshing, GPU simplification, single-pass GPU chart
 segmentation and atlas packing, texture bake, lean GLB writer).
 
 Form of the port: a wrapper, no patch. TRELLIS.2 is imported from an unmodified checkout at its pinned commit and
@@ -94,7 +94,7 @@ def arm_levers(arm: str, disable: Iterable[str] = ()) -> frozenset:
 
 
 class Trellis2MeshPath(Trellis2Base):
-    """TRELLIS.2 generation unchanged; post-processing by fastpixal3d.mesh / fastpixal3d.export."""
+    """TRELLIS.2 generation unchanged; post-processing by sprint3d.mesh / sprint3d.export."""
 
     def __init__(self, arm: str = "mesh_path", disable: Iterable[str] = (), source: Optional[str] = None,
                  weights: str = WEIGHTS, record_latents: bool = True, attention_fallback: Optional[str] = None,
@@ -110,9 +110,9 @@ class Trellis2MeshPath(Trellis2Base):
     def load(self) -> Dict[str, Any]:
         info = super().load()
         add_package_to_path()
-        from fastpixal3d.export.glb import fpng_module
-        from fastpixal3d.mesh.bvh import bvh_class, bvh_impl_name
-        from fastpixal3d.mesh.simplify import mesh_module
+        from sprint3d.export.glb import fpng_module
+        from sprint3d.mesh.bvh import bvh_class, bvh_impl_name
+        from sprint3d.mesh.simplify import mesh_module
 
         # resolve the native modules now, so that a missing build fails before the first request
         self.mesh_module = mesh_module("fast_gpu_simplify" in self.levers)
@@ -124,7 +124,7 @@ class Trellis2MeshPath(Trellis2Base):
                     bvh=bvh_impl_name("gpu_bvh_build" in self.levers),
                     png_encoder="fpng" if ("lean_glb_writer" in self.levers and fpng_module() is not None) else "pillow")
         if self.levers & set(FLOW_LEVERS):
-            from fastpixal3d.runtime.attention import fa3_status, fast_backend
+            from sprint3d.runtime.attention import fa3_status, fast_backend
 
             self.flow_backend = fast_backend(self.attention_fallback)
             info.update(flow_attention={FA3_MODELS[name]: self.flow_backend
@@ -180,20 +180,20 @@ class Trellis2MeshPath(Trellis2Base):
                 handle.remove()
 
     def _launch_config(self):
-        from fastpixal3d.mesh import bake
+        from sprint3d.mesh import bake
 
         return bake.fixed_bake_launch_config() if "fixed_bake_launch_config" in self.levers else contextlib.nullcontext()
 
     def _divisor(self, shape_slat, resolution: int) -> int:
-        from fastpixal3d.config import Sampling
-        from fastpixal3d.mesh.remesh import remesh_divisor
+        from sprint3d.config import Sampling
+        from sprint3d.mesh.remesh import remesh_divisor
 
         return remesh_divisor(int(shape_slat.coords.shape[0]), int(resolution), Sampling().remesh_density_threshold,
                               adaptive="adaptive_remesh" in self.levers)
 
     def _gpu_phase(self, mesh, resolution: int, divisor: int, mesh_timings: Dict[str, Any]):
-        from fastpixal3d.config import EXPORT   # 1,000,000 faces, 4096 x 4096: also TRELLIS.2's own export targets
-        from fastpixal3d.mesh import bake
+        from sprint3d.config import EXPORT   # 1,000,000 faces, 4096 x 4096: also TRELLIS.2's own export targets
+        from sprint3d.mesh import bake
 
         return bake.geometry_gpu_phase(mesh.vertices, mesh.faces, int(resolution), EXPORT.decimation_target,
                                        EXPORT.texture_size, mesh_module=self.mesh_module, bvh_cls=self.bvh_cls,
@@ -202,8 +202,8 @@ class Trellis2MeshPath(Trellis2Base):
 
     def _bake_and_write(self, stages: Stages, gpu_ctx, uv, attr_volume, coords, attr_layout, out_dir: Path,
                         stats: Dict[str, Any]) -> None:
-        from fastpixal3d.export.glb import export_glb
-        from fastpixal3d.mesh import bake
+        from sprint3d.export.glb import export_glb
+        from sprint3d.mesh import bake
 
         mesh_timings = stats["mesh_timings"]
         with stages.stage("finish_bake"):
@@ -235,8 +235,8 @@ class Trellis2MeshPath(Trellis2Base):
         import torch
         from PIL import Image
 
-        from fastpixal3d.mesh import bake
-        from fastpixal3d.runtime.streams import join_thread, run_in_thread
+        from sprint3d.mesh import bake
+        from sprint3d.runtime.streams import join_thread, run_in_thread
 
         pipe = self.pipe
         stats: Dict[str, Any] = {"mesh_timings": {}}
@@ -290,7 +290,7 @@ class Trellis2MeshPath(Trellis2Base):
     def _run_serial(self, image_path: str, out_dir: Path, seed: int, stages: Stages) -> Dict[str, Any]:
         from PIL import Image
 
-        from fastpixal3d.mesh import bake
+        from sprint3d.mesh import bake
 
         pipe = self.pipe
         stats: Dict[str, Any] = {"mesh_timings": {}}

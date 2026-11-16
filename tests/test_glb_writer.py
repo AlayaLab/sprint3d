@@ -6,7 +6,7 @@ import pytest
 trimesh = pytest.importorskip("trimesh")
 from PIL import Image
 
-from fastpixal3d.export import glb
+from sprint3d.export import glb
 
 
 def _textured_cube():

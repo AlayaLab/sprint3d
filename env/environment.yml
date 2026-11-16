@@ -1,7 +1,7 @@
 # Environment of the measured configuration: Python 3.10, PyTorch 2.7.0 + CUDA 12.8.
-#   conda env create -f env/environment.yml && conda activate fastpixal3d
+#   conda env create -f env/environment.yml && conda activate sprint3d
 # then build the source dependencies with env/install.sh (it also creates this environment if needed).
-name: fastpixal3d
+name: sprint3d
 channels:
   - conda-forge
   - nvidia

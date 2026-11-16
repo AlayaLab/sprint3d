@@ -1,7 +1,7 @@
 """Where the model weights come from.
 
 ``scripts/download_weights.py`` puts every file of ``weights/sources.json`` under one weights directory
-(``$FASTPIXAL3D_WEIGHTS``, by default the repository's ``weights/``), and the package reads them from
+(``$SPRINT3D_WEIGHTS``, by default the repository's ``weights/``), and the package reads them from
 there; this is the only copy it needs:
 
 * ``students/``: the four student adapters (``AlayaLab/sprint3d``);
@@ -11,11 +11,11 @@ there; this is the only copy it needs:
 * ``rmbg2/``: RMBG-2.0, background removal for inputs without alpha (``briaai/RMBG-2.0``, gated);
 * ``naf/``: the NAF feature upsampler (release asset of ``valeoai/NAF``).
 
-Explicit settings take precedence: ``FASTPIXAL3D_STUDENTS`` / ``--students`` (student directory),
-``FASTPIXAL3D_PIXAL3D`` / ``--pixal3d`` (local model directory or Hugging Face repo id, with
-``FASTPIXAL3D_PIXAL3D_REVISION``), ``FASTPIXAL3D_PIXAL3D_SRC`` (Pixal3D source checkout). Without a local
+Explicit settings take precedence: ``SPRINT3D_STUDENTS`` / ``--students`` (student directory),
+``SPRINT3D_PIXAL3D`` / ``--pixal3d`` (local model directory or Hugging Face repo id, with
+``SPRINT3D_PIXAL3D_REVISION``), ``SPRINT3D_PIXAL3D_SRC`` (Pixal3D source checkout). Without a local
 copy, Pixal3D comes from the Hugging Face cache at its pinned revision, and an auxiliary model is loaded as
-Pixal3D's own code loads it, by hub id through ``HF_HOME`` / ``TORCH_HOME``. See :mod:`fastpixal3d.auxiliary`
+Pixal3D's own code loads it, by hub id through ``HF_HOME`` / ``TORCH_HOME``. See :mod:`sprint3d.auxiliary`
 for how the auxiliary models are passed to Pixal3D's loaders.
 """
 from __future__ import annotations
@@ -49,14 +49,14 @@ class WeightPaths:
     def from_env(cls, **overrides) -> "WeightPaths":
         env = os.environ
         values = dict(
-            pixal3d_src=env.get("FASTPIXAL3D_PIXAL3D_SRC"),
-            pixal3d=env.get("FASTPIXAL3D_PIXAL3D"),
-            pixal3d_revision=env.get("FASTPIXAL3D_PIXAL3D_REVISION"),
-            students=env.get("FASTPIXAL3D_STUDENTS"),
+            pixal3d_src=env.get("SPRINT3D_PIXAL3D_SRC"),
+            pixal3d=env.get("SPRINT3D_PIXAL3D"),
+            pixal3d_revision=env.get("SPRINT3D_PIXAL3D_REVISION"),
+            students=env.get("SPRINT3D_STUDENTS"),
             hf_home=env.get("HF_HOME"),
             torch_home=env.get("TORCH_HOME"),
             offline=env.get("HF_HUB_OFFLINE", "0") == "1",
-            root=env.get("FASTPIXAL3D_WEIGHTS"),
+            root=env.get("SPRINT3D_WEIGHTS"),
         )
         values.update({k: v for k, v in overrides.items() if v is not None})
         return cls(**values)
@@ -64,7 +64,7 @@ class WeightPaths:
     def source_dir(self) -> Path:
         path = Path(self.pixal3d_src) if self.pixal3d_src else _repo_root() / "third_party" / "Pixal3D"
         if not (path / "pixal3d").is_dir() or not (path / "inference.py").is_file():
-            raise FileNotFoundError(f"Pixal3D source checkout not found at {path} (set FASTPIXAL3D_PIXAL3D_SRC or "
+            raise FileNotFoundError(f"Pixal3D source checkout not found at {path} (set SPRINT3D_PIXAL3D_SRC or "
                                     "initialise the third_party/Pixal3D submodule)")
         return path
 
@@ -79,7 +79,7 @@ class WeightPaths:
             os.environ["TRANSFORMERS_OFFLINE"] = "1"
 
     def root_dir(self) -> Path:
-        """The weights directory (``$FASTPIXAL3D_WEIGHTS``, else the repository's ``weights/``)."""
+        """The weights directory (``$SPRINT3D_WEIGHTS``, else the repository's ``weights/``)."""
         return Path(self.root) if self.root else _repo_root() / "weights"
 
     def downloaded(self, name: str) -> Optional[Path]:

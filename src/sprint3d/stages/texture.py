@@ -18,7 +18,7 @@ Levers acting on the sampling call (all leave the sampling arithmetic alone):
   cached at the leaf modules for one sampling call, with a forward pre-hook that
   memoises the conditioning cast.
 * ``texture_side_stream``: the sampling call runs on a separate CUDA stream (see
-  :class:`fastpixal3d.runtime.streams.SideStream`).
+  :class:`sprint3d.runtime.streams.SideStream`).
 """
 from __future__ import annotations
 

@@ -210,9 +210,9 @@ def load_training_checkpoint(path, name: str, key: Optional[str] = None) -> Stud
     """EMA adapters from a training checkpoint (``torch.load`` on CPU, memory-mapped).
 
     Restricted deserialization (``weights_only=True``) by default; a checkpoint that holds other
-    Python objects is unpickled in full only when ``FASTPIXAL3D_TRUST_CHECKPOINT=1`` is set (full unpickling
+    Python objects is unpickled in full only when ``SPRINT3D_TRUST_CHECKPOINT=1`` is set (full unpickling
     can execute code: trusted files only)."""
-    trust = os.environ.get("FASTPIXAL3D_TRUST_CHECKPOINT") == "1"
+    trust = os.environ.get("SPRINT3D_TRUST_CHECKPOINT") == "1"
 
     def _load(weights_only: bool):
         try:
@@ -225,7 +225,7 @@ def load_training_checkpoint(path, name: str, key: Optional[str] = None) -> Stud
     except pickle.UnpicklingError as error:
         if not trust:
             raise RuntimeError(f"{path} holds objects other than tensors and plain containers; set "
-                               f"FASTPIXAL3D_TRUST_CHECKPOINT=1 to load it with full unpickling if you trust the file") from error
+                               f"SPRINT3D_TRUST_CHECKPOINT=1 to load it with full unpickling if you trust the file") from error
         payload = _load(False)
     provenance = payload.get("provenance") if isinstance(payload.get("provenance"), Mapping) else {}
     state = {k: v.detach().clone() for k, v in _ema_from_payload(payload).items()}

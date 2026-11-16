@@ -2,10 +2,10 @@
 # Build the four native extensions that only the tiled mesh path needs (rows 01-07 of the
 # cumulative measurement; see README.md in this directory for which row needs which build):
 #
-#   fastpixal3d_bvh_openmp         cubvh  @ CUBVH_COMMIT  + cubvh/patches/0001
-#   fastpixal3d_bvh_openmp_nogil   cubvh  @ CUBVH_COMMIT  + cubvh/patches/0001..0002
-#   fastpixal3d_bvh_openmp_pinned  cubvh  @ CUBVH_COMMIT  + cubvh/patches/0001..0003
-#   fastpixal3d_xatlas_single      CuMesh @ CUMESH_COMMIT, third_party/xatlas + xatlas/patches/0001
+#   sprint3d_bvh_openmp         cubvh  @ CUBVH_COMMIT  + cubvh/patches/0001
+#   sprint3d_bvh_openmp_nogil   cubvh  @ CUBVH_COMMIT  + cubvh/patches/0001..0002
+#   sprint3d_bvh_openmp_pinned  cubvh  @ CUBVH_COMMIT  + cubvh/patches/0001..0003
+#   sprint3d_xatlas_single      CuMesh @ CUMESH_COMMIT, third_party/xatlas + xatlas/patches/0001
 #
 # The cubvh patches are written against the pinned upstream tree; each build is then
 # renamed to its own module / namespace with ../alias_rename.py, so the three BVH builds,
@@ -42,7 +42,7 @@ EIGEN_REPO=${EIGEN_REPO:-https://gitlab.com/libeigen/eigen.git}
 EIGEN_COMMIT=e63d9f6ccb7f6f29f31241b87c542f3f0ab3112b
 CUMESH_REPO=${CUMESH_REPO:-https://github.com/JeffreyXiang/CuMesh.git}
 CUMESH_COMMIT=12289e1062f0603f2f0d0771b02e1395d247f26f
-XATLAS_MODULE=fastpixal3d_xatlas_single
+XATLAS_MODULE=sprint3d_xatlas_single
 
 TARGET=""
 ONLY=""
@@ -127,11 +127,11 @@ EOF
 mkdir -p "$WORK_DIR"
 log "python=$("$PYTHON" -c 'import sys; print(sys.executable)') TORCH_CUDA_ARCH_LIST=$TORCH_CUDA_ARCH_LIST MAX_JOBS=$MAX_JOBS target=${TARGET:-<environment>}"
 case "$ONLY" in
-  "") build_bvh fastpixal3d_bvh_openmp 1; build_bvh fastpixal3d_bvh_openmp_nogil 2
-      build_bvh fastpixal3d_bvh_openmp_pinned 3; build_xatlas;;
-  openmp) build_bvh fastpixal3d_bvh_openmp 1;;
-  nogil) build_bvh fastpixal3d_bvh_openmp_nogil 2;;
-  pinned) build_bvh fastpixal3d_bvh_openmp_pinned 3;;
+  "") build_bvh sprint3d_bvh_openmp 1; build_bvh sprint3d_bvh_openmp_nogil 2
+      build_bvh sprint3d_bvh_openmp_pinned 3; build_xatlas;;
+  openmp) build_bvh sprint3d_bvh_openmp 1;;
+  nogil) build_bvh sprint3d_bvh_openmp_nogil 2;;
+  pinned) build_bvh sprint3d_bvh_openmp_pinned 3;;
   xatlas) build_xatlas;;
   *) echo "--only must be openmp, nogil, pinned or xatlas" >&2; exit 2;;
 esac
@@ -139,8 +139,8 @@ esac
 check_path=${TARGET:+$TARGET:}
 PYTHONPATH="${check_path}${PYTHONPATH:-}" "$PYTHON" - <<'EOF'
 import importlib
-for name in ("fastpixal3d_bvh_openmp", "fastpixal3d_bvh_openmp_nogil", "fastpixal3d_bvh_openmp_pinned",
-             "fastpixal3d_xatlas_single"):
+for name in ("sprint3d_bvh_openmp", "sprint3d_bvh_openmp_nogil", "sprint3d_bvh_openmp_pinned",
+             "sprint3d_xatlas_single"):
     try:
         m = importlib.import_module(name)
         print(f"[build_legacy] import {name}: ok ({m.__file__})")

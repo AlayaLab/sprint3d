@@ -26,8 +26,8 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO / "src") not in sys.path:
     sys.path.insert(0, str(REPO / "src"))
 
-from fastpixal3d.training import config as C  # noqa: E402
-from fastpixal3d.training import loop  # noqa: E402
+from sprint3d.training import config as C  # noqa: E402
+from sprint3d.training import loop  # noqa: E402
 
 # Anchor indices stored by train/caches/structure_anchors.py (index 0 is regenerated from its seed).
 STORED_ANCHOR_STEPS = (2, 3, 4, 6, 8, 9, 10, 12)
@@ -73,10 +73,10 @@ def main(argv=None) -> dict:
     run = loop.start(cfg)
     import torch
 
-    from fastpixal3d.training.checkpoint import STRUCTURE_SCHEMA
-    from fastpixal3d.training.objective import MicroBatch
-    from fastpixal3d.training.records import load_record, training_pool, views_from_list
-    from fastpixal3d.training.schedule import full_grid_gather, full_grid_index, structure_initial_noise
+    from sprint3d.training.checkpoint import STRUCTURE_SCHEMA
+    from sprint3d.training.objective import MicroBatch
+    from sprint3d.training.records import load_record, training_pool, views_from_list
+    from sprint3d.training.schedule import full_grid_gather, full_grid_index, structure_initial_noise
 
     d = cfg["data"]
     anchors_dir, cond_dir = Path(d["anchors"]), Path(d["conditioning"])

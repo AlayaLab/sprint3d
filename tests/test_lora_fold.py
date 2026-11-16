@@ -1,8 +1,8 @@
 import torch
 import torch.nn as nn
 
-from fastpixal3d.students.fold import fold_into, fold_lora, lora_delta
-from fastpixal3d.students.lora import (LoRALinear, apply_lora, bind_lora_state, is_lora_target,
+from sprint3d.students.fold import fold_into, fold_lora, lora_delta
+from sprint3d.students.lora import (LoRALinear, apply_lora, bind_lora_state, is_lora_target,
                                        lora_parameter_names, lora_target_names)
 
 

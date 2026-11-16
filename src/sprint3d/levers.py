@@ -1,7 +1,7 @@
 """The speed levers of the deployed configuration.
 
 Every lever has a plain name, which is also the name of its boolean flag in
-:class:`fastpixal3d.config.Levers`. ``row`` is the row of the cumulative
+:class:`sprint3d.config.Levers`. ``row`` is the row of the cumulative
 measurement that adds the lever (``experiments/configs/cumulative/<row>_*.yaml``,
 the order of the report: mesh post-processing in rows 01-08, flow engineering
 in rows 09-13, distilled students in rows 14-18; row 01 is the tiled mesh path
@@ -19,7 +19,7 @@ in the report:
 
 All levers are on in the deployed configuration and every lever can be switched
 off. ``requires_legacy`` marks the levers that act only on the tiled mesh path
-(``gpu_chart_segmentation`` off, :mod:`fastpixal3d.mesh.tiled_path`), whose
+(``gpu_chart_segmentation`` off, :mod:`sprint3d.mesh.tiled_path`), whose
 native builds are produced by ``native/legacy/build_legacy.sh``.
 """
 from __future__ import annotations

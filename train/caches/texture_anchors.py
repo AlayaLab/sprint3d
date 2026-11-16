@@ -32,9 +32,9 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO / "src") not in sys.path:
     sys.path.insert(0, str(REPO / "src"))
 
-from fastpixal3d.training import cachework as W  # noqa: E402
-from fastpixal3d.training.teacher import RESCALE_T, STEPS  # noqa: E402
-from fastpixal3d.training.teacher import TEXTURE_GUIDANCE as GUIDANCE  # noqa: E402
+from sprint3d.training import cachework as W  # noqa: E402
+from sprint3d.training.teacher import RESCALE_T, STEPS  # noqa: E402
+from sprint3d.training.teacher import TEXTURE_GUIDANCE as GUIDANCE  # noqa: E402
 
 SCHEMA = ("texture_anchors", 1)
 STORED = (3, 4, 6, 8, 9, 12)
@@ -48,13 +48,13 @@ def extra_args(p):
 def main(argv=None) -> int:
     args = W.parse_args(__doc__.split("\n\n")[0], argv, extra_args)
     cfg = W.load(args)
-    from fastpixal3d.training.environment import configure_process, load_pipeline, weight_paths
+    from sprint3d.training.environment import configure_process, load_pipeline, weight_paths
 
     configure_process(threads=cfg["runtime"]["threads"], tf32_override=cfg["runtime"]["tf32_override"])
     cond_dir = W.output_dir(cfg, "fine_shape_conditioning", args.dataset)
     shape_dir = W.output_dir(cfg, "fine_shape_anchors", args.dataset)
     out_dir = W.output_dir(cfg, "texture_anchors", args.dataset)
-    from fastpixal3d.training.records import record_names
+    from sprint3d.training.records import record_names
 
     names = record_names(cond_dir)
     if args.fine_shape_source == "anchor":
@@ -64,9 +64,9 @@ def main(argv=None) -> int:
         return 0
     import torch
 
-    from fastpixal3d.training.records import conditioning_image, find_render, load_record
-    from fastpixal3d.training.schedule import TEXTURE_NOISE_SEED
-    from fastpixal3d.training.teacher import fine_shape_trajectory, texture_trajectory
+    from sprint3d.training.records import conditioning_image, find_render, load_record
+    from sprint3d.training.schedule import TEXTURE_NOISE_SEED
+    from sprint3d.training.teacher import fine_shape_trajectory, texture_trajectory
 
     pipeline = load_pipeline(weight_paths(cfg["pixal3d"]["model"], cfg["pixal3d"]["source"]),
                              device=cfg["runtime"]["device"])
